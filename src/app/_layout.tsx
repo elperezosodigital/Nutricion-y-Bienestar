@@ -33,6 +33,10 @@ export default function Raiz() {
         <Stack.Screen name="sueno" options={{ title: 'Sueño' }} />
         <Stack.Screen name="actividad" options={{ title: 'Actividad' }} />
         <Stack.Screen name="escanear" options={{ title: 'Escanear', presentation: 'modal' }} />
+        <Stack.Screen name="checkin" options={{ title: 'Check-in semanal' }} />
+        <Stack.Screen name="gasto" options={{ title: 'Gasto energético' }} />
+        <Stack.Screen name="historial-metas" options={{ title: 'Historial de metas' }} />
+        <Stack.Screen name="dias" options={{ title: 'Datos de nutrición' }} />
       </Stack>
     </ProveedorDatos>
   );
