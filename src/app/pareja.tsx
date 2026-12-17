@@ -1,0 +1,143 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Polyline } from 'react-native-svg';
+
+import { Boton, Pastilla, s, Tarjeta, TituloSeccion } from '../components/ui';
+import { estadisticas, resumenesDiarios, type EstadisticasPeriodo, type ResumenDia } from '../lib/estadisticas';
+import { hoy, sumarDias } from '../lib/fechas';
+import { horasMin, miles } from '../lib/formato';
+import { guardarMiPerfil, perfilPareja, resumenesDe, sesionActual, type PerfilNube } from '../lib/nube';
+import { useDatos } from '../lib/store';
+import { colores } from '../lib/theme';
+
+const RANGOS = [
+  ['1S', 7],
+  ['1M', 30],
+  ['3M', 90],
+] as const;
+
+const COLOR_YO = colores.calorias;
+const COLOR_PAREJA = colores.grasa;
+
+/** Rellena los días sin datos para que los promedios cuenten el periodo completo. */
+function completar(dias: ResumenDia[], desde: string, hasta: string): ResumenDia[] {
+  const porFecha = new Map(dias.map(d => [d.fecha, d]));
+  const lista: ResumenDia[] = [];
+  for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
+    lista.push(porFecha.get(f) ?? { fecha: f, kcal: null, proteina: null, grasa: null, carbos: null, pesoTendencia: null, pasos: null, suenoMin: null, kcalActivas: null });
+  }
+  return lista;
+}
+
+/** Dos líneas de peso tendencia, cada una con su propia escala (pesos distintos). */
+function DosLineas({ a, b, ancho }: { a: number[]; b: number[]; ancho: number }) {
+  const alto = 120;
+  const linea = (v: number[]) => {
+    if (v.length < 2) return '';
+    const min = Math.min(...v), max = Math.max(...v), r = max - min || 1;
+    return v.map((x, i) => `${(i / (v.length - 1)) * (ancho - 8) + 4},${alto - 6 - ((x - min) / r) * (alto - 12)}`).join(' ');
+  };
+  return (
+    <Svg width={ancho} height={alto}>
+      {a.length > 1 ? <Polyline points={linea(a)} fill="none" stroke={COLOR_YO} strokeWidth={2} /> : null}
+      {b.length > 1 ? <Polyline points={linea(b)} fill="none" stroke={COLOR_PAREJA} strokeWidth={2} /> : null}
+    </Svg>
+  );
+}
+
+function Fila({ nombre, a, b, formato }: { nombre: string; a: number | null; b: number | null; formato: (n: number) => string }) {
+  return (
+    <View style={[s.fila, { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colores.borde }]}>
+      <Text style={[s.texto, { flex: 1.3 }]}>{nombre}</Text>
+      <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_YO, fontWeight: '600' }]}>{a != null ? formato(a) : '—'}</Text>
+      <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_PAREJA, fontWeight: '600' }]}>{b != null ? formato(b) : '—'}</Text>
+    </View>
+  );
+}
+
+export default function Pareja() {
+  const { datos } = useDatos();
+  const ancho = useWindowDimensions().width - 64;
+  const [rango, setRango] = useState<(typeof RANGOS)[number][0]>('1S');
+  const dias = RANGOS.find(r => r[0] === rango)![1];
+  const [estado, setEstado] = useState<'cargando' | 'sinCuenta' | 'sinPareja' | 'listo' | 'error'>('cargando');
+  const [pareja, setPareja] = useState<PerfilNube | null>(null);
+  const [suyos, setSuyos] = useState<ResumenDia[]>([]);
+  const [mensaje, setMensaje] = useState('');
+
+  const desde = sumarDias(hoy(), -(dias - 1));
+  const mios = resumenesDiarios(datos, desde, hoy());
+
+  const cargar = useCallback(async () => {
+    setEstado('cargando');
+    try {
+      if (!(await sesionActual())) return setEstado('sinCuenta');
+      const yo = await guardarMiPerfil(datos.perfil.nombre);
+      if (!yo.pareja_id) return setEstado('sinPareja');
+      setPareja(await perfilPareja(yo.pareja_id));
+      setSuyos(completar(await resumenesDe(yo.pareja_id, desde, hoy()), desde, hoy()));
+      setEstado('listo');
+    } catch (e) {
+      setMensaje(e instanceof Error ? e.message : '');
+      setEstado('error');
+    }
+  }, [datos.perfil.nombre, desde]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  if (estado === 'cargando') return <ActivityIndicator style={{ marginTop: 40 }} color={colores.principal} />;
+  if (estado !== 'listo') {
+    return (
+      <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
+        <Tarjeta estilo={{ gap: 10 }}>
+          <Text style={s.texto}>
+            {estado === 'sinCuenta' ? 'Entrá con tu correo para comparar tu progreso con tu pareja.' : estado === 'sinPareja' ? 'Todavía no estás unido con tu pareja.' : `No se pudo cargar: ${mensaje}`}
+          </Text>
+          <Boton texto={estado === 'error' ? 'Reintentar' : 'Ir a Cuenta y pareja'} alPresionar={() => (estado === 'error' ? cargar() : router.push('/cuenta'))} />
+        </Tarjeta>
+      </ScrollView>
+    );
+  }
+
+  const a: EstadisticasPeriodo = estadisticas(mios);
+  const b: EstadisticasPeriodo = estadisticas(suyos);
+  const kg = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)} kg`;
+  const nombreYo = datos.perfil.nombre || 'Yo';
+  const nombrePareja = pareja?.nombre || 'Pareja';
+
+  return (
+    <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
+      <View style={[s.fila, { backgroundColor: colores.tarjetaAlta, borderRadius: 999, padding: 3 }]}>
+        {RANGOS.map(([r]) => (
+          <Pastilla key={r} texto={r} activa={rango === r} alPresionar={() => setRango(r)} />
+        ))}
+      </View>
+
+      <Tarjeta estilo={{ paddingVertical: 4 }}>
+        <View style={[s.fila, { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colores.borde }]}>
+          <Text style={[s.suave, { flex: 1.3 }]}>Últimos {dias} días</Text>
+          <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_YO, fontWeight: '700' }]} numberOfLines={1}>{nombreYo}</Text>
+          <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_PAREJA, fontWeight: '700' }]} numberOfLines={1}>{nombrePareja}</Text>
+        </View>
+        <Fila nombre="Días registrados" a={a.diasRegistrados} b={b.diasRegistrados} formato={n => `${n}/${dias}`} />
+        <Fila nombre="Calorías promedio" a={a.kcal} b={b.kcal} formato={miles} />
+        <Fila nombre="Proteína promedio" a={a.proteina} b={b.proteina} formato={n => `${n} g`} />
+        <Fila nombre="Peso tendencia" a={a.pesoFin} b={b.pesoFin} formato={n => `${n.toFixed(1)} kg`} />
+        <Fila nombre="Cambio de peso" a={a.cambioPeso} b={b.cambioPeso} formato={kg} />
+        <Fila nombre="Pasos al día" a={a.pasos} b={b.pasos} formato={miles} />
+        <Fila nombre="Calorías activas" a={a.kcalActivas} b={b.kcalActivas} formato={miles} />
+        <Fila nombre="Sueño" a={a.suenoMin} b={b.suenoMin} formato={horasMin} />
+      </Tarjeta>
+
+      <TituloSeccion texto="Tendencia de peso" />
+      <Tarjeta estilo={{ gap: 8 }}>
+        <DosLineas a={mios.filter(x => x.pesoTendencia != null).map(x => x.pesoTendencia as number)} b={suyos.filter(x => x.pesoTendencia != null).map(x => x.pesoTendencia as number)} ancho={ancho} />
+        <Text style={s.suave}>Cada línea usa su propia escala, para comparar la forma de la tendencia.</Text>
+      </Tarjeta>
+      <Text style={[s.suave, { textAlign: 'center' }]}>Los datos de {nombrePareja} se actualizan cuando abre la app.</Text>
+    </ScrollView>
+  );
+}
