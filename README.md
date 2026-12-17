@@ -73,3 +73,16 @@ Medidas corporales con fotos de progreso (se guardan solo en el teléfono), nutr
 - **Apple Watch** (`targets/reloj`, SwiftUI): calorías restantes, macros, pasos y calorías activas del día, y "Agregar rápido" de calorías y proteína. Lo que se agrega en el reloj se guarda en Apple Salud y el iPhone lo importa al Registro. Para que el reloj cuente también lo registrado en el iPhone, activar Más › Apple Salud › Guardar comidas en Salud. La meta del reloj se ajusta a mano en su última pantalla.
 
 El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se compila desde Xcode. Antes hay que poner el Team ID de Apple en `app.json` › `expo.ios.appleTeamId`.
+
+## Progreso y comparación en pareja
+
+- **Progreso** (Panel › Análisis › Progreso, o Más › Progreso): compara este periodo contra el anterior (1 semana a 1 año) en días registrados, calorías, proteína, peso, pasos, calorías activas y sueño, con gráficas de peso y calorías.
+- **Cuenta y pareja** (Más): entrar con el correo y un código de 6 dígitos (sin contraseña). Cada uno ve su código de pareja; uno escribe el del otro y quedan unidos.
+- **Comparar con mi pareja** (Más): los dos lado a lado. Solo se sube a la nube un resumen por día (calorías, macros, peso tendencia, pasos, sueño y calorías activas); los alimentos y fotos quedan en el teléfono.
+
+### Configurar la nube (una vez)
+
+1. Crear un proyecto gratis en [supabase.com](https://supabase.com).
+2. En SQL Editor, pegar y ejecutar `supabase/esquema.sql`.
+3. En Authentication › Email Templates › Magic Link, poner el código en el correo: `Tu código de NutriDúo es {{ .Token }}`.
+4. En `.env` poner `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY` (la clave pública *publishable/anon*, nunca la *secret/service_role*).

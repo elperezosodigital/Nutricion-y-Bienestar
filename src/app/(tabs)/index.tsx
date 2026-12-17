@@ -69,7 +69,7 @@ export default function Panel() {
     ),
     analisis: (
       <>
-        <TituloSeccion texto="Análisis" />
+        <TituloSeccion texto="Análisis" accion="Progreso" alPresionar={() => router.push('/progreso')} />
         <View style={[s.fila, { gap: 12 }]}>
           <Pressable style={{ flex: 1 }} onPress={() => router.push('/gasto')}>
             <Tarjeta estilo={{ gap: 6 }}>

@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 
+import { useSincronizarNube } from '../lib/sincronizarNube';
 import { useSincronizarSalud } from '../lib/sincronizarSalud';
 import { ProveedorDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
 function SincronizarSalud() {
   useSincronizarSalud();
+  useSincronizarNube();
   return null;
 }
 
@@ -38,6 +40,9 @@ export default function Raiz() {
         <Stack.Screen name="historial-metas" options={{ title: 'Historial de metas' }} />
         <Stack.Screen name="dias" options={{ title: 'Datos de nutrición' }} />
         <Stack.Screen name="medidas" options={{ title: 'Medidas y fotos' }} />
+        <Stack.Screen name="progreso" options={{ title: 'Progreso' }} />
+        <Stack.Screen name="cuenta" options={{ title: 'Cuenta y pareja' }} />
+        <Stack.Screen name="pareja" options={{ title: 'Pareja' }} />
         <Stack.Screen name="nutrientes" options={{ title: 'Nutrientes del día' }} />
         <Stack.Screen name="personalizar-panel" options={{ title: 'Personalizar el Panel' }} />
       </Stack>

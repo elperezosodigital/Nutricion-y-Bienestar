@@ -39,6 +39,8 @@ export default function Mas() {
       <Encabezado texto="Más" />
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="person-circle-outline" texto="Perfil" alPresionar={() => router.push('/perfil')} />
+        <Fila icono="people-outline" texto="Cuenta y pareja" alPresionar={() => router.push('/cuenta')} />
+        <Fila icono="git-compare-outline" texto="Comparar con mi pareja" alPresionar={() => router.push('/pareja')} />
         <Fila icono="heart-outline" texto="Apple Salud" detalle={datos.ajustes.saludActiva ? 'Conectada' : 'Apagada'} alPresionar={() => router.push('/salud')} />
         <Fila icono="moon-outline" texto="Sueño" alPresionar={() => router.push('/sueno')} />
         <Fila icono="walk-outline" texto="Actividad y entrenamientos" alPresionar={() => router.push('/actividad')} />
@@ -48,6 +50,7 @@ export default function Mas() {
       <TituloSeccion texto="Datos" />
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
+        <Fila icono="trending-up-outline" texto="Progreso" alPresionar={() => router.push('/progreso')} />
         <Fila icono="body-outline" texto="Medidas y fotos de progreso" alPresionar={() => router.push('/medidas')} />
         <Fila icono="list-outline" texto="Datos de nutrición por día" alPresionar={() => router.push('/dias')} />
         <Fila icono="grid-outline" texto="Personalizar el Panel" alPresionar={() => router.push('/personalizar-panel')} />
