@@ -49,5 +49,8 @@ export function macrosDe(a: Alimento, gramos: number) {
     proteina: Math.round(a.proteina * f * 10) / 10,
     grasa: Math.round(a.grasa * f * 10) / 10,
     carbos: Math.round(a.carbos * f * 10) / 10,
+    ...(a.fibra != null ? { fibra: Math.round(a.fibra * f * 10) / 10 } : {}),
+    ...(a.azucar != null ? { azucar: Math.round(a.azucar * f * 10) / 10 } : {}),
+    ...(a.sodio != null ? { sodio: Math.round(a.sodio * f) } : {}),
   };
 }

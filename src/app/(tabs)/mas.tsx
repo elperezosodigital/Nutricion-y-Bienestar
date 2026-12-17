@@ -6,6 +6,8 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Encabezado, s, TituloSeccion } from '../../components/ui';
+import { exportarDatos } from '../../lib/exportar';
+import { hoy } from '../../lib/fechas';
 import { useDatos } from '../../lib/store';
 import { colores } from '../../lib/theme';
 
@@ -46,6 +48,14 @@ export default function Mas() {
       <TituloSeccion texto="Datos" />
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
+        <Fila icono="body-outline" texto="Medidas y fotos de progreso" alPresionar={() => router.push('/medidas')} />
+        <Fila icono="list-outline" texto="Datos de nutrición por día" alPresionar={() => router.push('/dias')} />
+        <Fila icono="grid-outline" texto="Personalizar el Panel" alPresionar={() => router.push('/personalizar-panel')} />
+        <Fila
+          icono="share-outline"
+          texto="Exportar datos (CSV)"
+          alPresionar={() => exportarDatos(datos, hoy()).catch(e => Alert.alert('No se pudo exportar', e instanceof Error ? e.message : ''))}
+        />
         <Fila icono="trash-outline" texto="Borrar todos los datos" alPresionar={confirmarBorrado} />
       </View>
 

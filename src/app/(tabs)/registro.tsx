@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Encabezado, s } from '../../components/ui';
@@ -15,9 +15,11 @@ const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const HORAS_BASE = Array.from({ length: 17 }, (_, i) => i + 7); // 7 a. m. a 11 p. m.
 
 export default function Registro() {
-  const { datos, borrarEntrada } = useDatos();
+  const { datos, listo, borrarEntrada, guardarNota } = useDatos();
   const arriba = useSafeAreaInsets().top;
   const [fecha, setFecha] = useState(hoy());
+  const [nota, setNota] = useState('');
+  useEffect(() => setNota(datos.notas[fecha] ?? ''), [fecha, listo]); // eslint-disable-line react-hooks/exhaustive-deps
   const { meta } = calcularResumen(datos);
   const delDia = datos.entradas.filter(e => e.fecha === fecha);
   const total = sumar(delDia);
@@ -82,7 +84,21 @@ export default function Registro() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+        <View style={[s.fila, { gap: 8, marginBottom: 10 }]}>
+          <TextInput
+            placeholder="Nota del día (cómo te sentiste, comida afuera…)"
+            placeholderTextColor={colores.textoSuave}
+            value={nota}
+            onChangeText={setNota}
+            onBlur={() => guardarNota(fecha, nota)}
+            multiline
+            style={{ flex: 1, backgroundColor: colores.tarjeta, color: colores.texto, borderRadius: 10, padding: 10, fontSize: 14 }}
+          />
+          <Pressable onPress={() => router.push({ pathname: '/nutrientes', params: { fecha } })} hitSlop={6} accessibilityLabel="Nutrientes del día" style={{ backgroundColor: colores.tarjeta, borderRadius: 10, padding: 10 }}>
+            <Ionicons name="nutrition-outline" size={20} color={colores.texto} />
+          </Pressable>
+        </View>
         {horas.map(h => {
           const items = delDia.filter(e => e.hora === h);
           const sub = sumar(items);

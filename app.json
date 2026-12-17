@@ -46,7 +46,8 @@
           "photosPermission": "NutriDúo usa tus fotos para estimar las comidas con IA.",
           "cameraPermission": "NutriDúo usa la cámara para fotografiar tus comidas y escanear códigos de barras."
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

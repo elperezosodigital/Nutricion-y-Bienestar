@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Checkin, DiaSalud, Entrada, Perfil, Pesaje } from './types';
+import type { Alimento, Checkin, DiaSalud, Entrada, Medida, Perfil, Pesaje } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -18,7 +18,21 @@ export interface Datos {
   checkins: Checkin[];
   /** Días que no cuentan para calcular el gasto (registro incompleto). */
   diasExcluidos: string[];
+  medidas: Medida[];
+  /** Nota libre por día (AAAA-MM-DD). */
+  notas: Record<string, string>;
 }
+
+/** Secciones del Panel que se pueden ordenar y ocultar. */
+export const SECCIONES_PANEL = {
+  nutricion: 'Nutrición diaria',
+  analisis: 'Gasto y tendencia de peso',
+  salud: 'Salud y actividad',
+  semana: 'Calorías de la semana',
+  habitos: 'Hábitos',
+  medidas: 'Medidas',
+} as const;
+export type SeccionPanel = keyof typeof SECCIONES_PANEL;
 
 export interface Ajustes {
   /** Leer Apple Salud (Fitness, Sueño, báscula). */
@@ -27,6 +41,8 @@ export interface Ajustes {
   escribirComidas: boolean;
   /** Día del check-in semanal: 0 domingo … 6 sábado. */
   diaCheckin: number;
+  /** Orden y visibilidad de las secciones del Panel. */
+  panel: { clave: SeccionPanel; visible: boolean }[];
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -48,9 +64,16 @@ const VACIO: Datos = {
   pesajes: [],
   misAlimentos: [],
   salud: {},
-  ajustes: { saludActiva: false, escribirComidas: false, diaCheckin: 1 },
+  ajustes: {
+    saludActiva: false,
+    escribirComidas: false,
+    diaCheckin: 1,
+    panel: (Object.keys(SECCIONES_PANEL) as SeccionPanel[]).map(clave => ({ clave, visible: true })),
+  },
   checkins: [],
   diasExcluidos: [],
+  medidas: [],
+  notas: {},
 };
 
 interface Acciones {
@@ -71,6 +94,9 @@ interface Acciones {
   guardarCheckin: (c: Checkin) => void;
   borrarCheckin: (fecha: string) => void;
   alternarDiaExcluido: (fecha: string) => void;
+  guardarMedida: (m: Medida) => void;
+  borrarMedida: (fecha: string) => void;
+  guardarNota: (fecha: string, texto: string) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -84,7 +110,11 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
       .then(texto => {
         if (texto) {
           const guardado = JSON.parse(texto) as Partial<Datos>;
-          setDatos({ ...VACIO, ...guardado, ajustes: { ...VACIO.ajustes, ...guardado.ajustes } });
+          const ajustes = { ...VACIO.ajustes, ...guardado.ajustes };
+          // Secciones nuevas del Panel que no estaban guardadas, al final.
+          const faltan = VACIO.ajustes.panel.filter(p => !ajustes.panel.some(x => x.clave === p.clave));
+          ajustes.panel = [...ajustes.panel.filter(p => p.clave in SECCIONES_PANEL), ...faltan];
+          setDatos({ ...VACIO, ...guardado, ajustes });
         }
       })
       .finally(() => setListo(true));
@@ -171,9 +201,31 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [],
   );
 
+  const guardarMedida = useCallback(
+    (m: Medida) =>
+      setDatos(d => ({ ...d, medidas: [...d.medidas.filter(x => x.fecha !== m.fecha), m].sort((a, b) => a.fecha.localeCompare(b.fecha)) })),
+    [],
+  );
+
+  const borrarMedida = useCallback(
+    (fecha: string) => setDatos(d => ({ ...d, medidas: d.medidas.filter(x => x.fecha !== fecha) })),
+    [],
+  );
+
+  const guardarNota = useCallback(
+    (fecha: string, texto: string) =>
+      setDatos(d => {
+        const notas = { ...d.notas };
+        if (texto.trim()) notas[fecha] = texto;
+        else delete notas[fecha];
+        return { ...d, notas };
+      }),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
