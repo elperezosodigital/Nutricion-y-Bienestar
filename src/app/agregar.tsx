@@ -1,19 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton, Campo, s, Tarjeta } from '../components/ui';
 import { ALIMENTOS_BASE, macrosDe, normalizar } from '../lib/alimentos';
 import { sumar } from '../lib/calculos';
 import { hoy, horaTexto } from '../lib/fechas';
+import { estimarComida, iaDisponible, type Estimacion } from '../lib/ia';
 import { calcularResumen, totalDelDia } from '../lib/resumen';
+import { salud } from '../lib/salud';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Alimento, Entrada } from '../lib/types';
 
-type Pestana = 'buscar' | 'rapido' | 'biblioteca';
+type Pestana = 'buscar' | 'rapido' | 'ia' | 'biblioteca';
 type EnPlato = Omit<Entrada, 'id' | 'fecha' | 'hora'> & { clave: string };
 
 const numero = (t: string) => {
@@ -22,7 +25,7 @@ const numero = (t: string) => {
 };
 
 export default function Agregar() {
-  const params = useLocalSearchParams<{ fecha?: string; hora?: string }>();
+  const params = useLocalSearchParams<{ fecha?: string; hora?: string; alimentoId?: string }>();
   const { datos, agregarEntrada, guardarAlimento } = useDatos();
   const abajo = useSafeAreaInsets().bottom;
   const fecha = params.fecha ?? hoy();
@@ -32,6 +35,13 @@ export default function Agregar() {
   const [busqueda, setBusqueda] = useState('');
   const [elegido, setElegido] = useState<Alimento | null>(null);
   const [gramos, setGramos] = useState('');
+
+  // IA: foto o descripción
+  const [textoIa, setTextoIa] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const [estimacion, setEstimacion] = useState<Estimacion | null>(null);
+  // Receta: lo que está en el plato se guarda como un alimento con ingredientes
+  const [receta, setReceta] = useState({ nombre: '', porciones: '1' });
 
   // Agregar rápido
   const [rapido, setRapido] = useState({ nombre: '', kcal: '', proteina: '', grasa: '', carbos: '' });
@@ -48,6 +58,15 @@ export default function Agregar() {
   }, [datos.entradas, todos]);
   const resultados = busqueda.trim() ? todos.filter(a => normalizar(a.nombre).includes(normalizar(busqueda))) : recientes.length ? recientes : todos;
 
+  // Al volver del escáner llega el id del producto encontrado
+  useEffect(() => {
+    const a = params.alimentoId ? datos.misAlimentos.find(x => x.id === params.alimentoId) : undefined;
+    if (a) {
+      setPestana('buscar');
+      setElegido(a);
+    }
+  }, [params.alimentoId, datos.misAlimentos]);
+
   const alPlato = (p: Omit<EnPlato, 'clave'>) => setPlato(x => [...x, { ...p, clave: `${Date.now()}${x.length}` }]);
 
   const agregarElegido = () => {
@@ -60,7 +79,55 @@ export default function Agregar() {
 
   const registrar = () => {
     plato.forEach(({ clave: _clave, ...p }) => agregarEntrada({ ...p, fecha, hora }));
+    if (datos.ajustes.saludActiva && datos.ajustes.escribirComidas && salud.disponible()) {
+      const t = sumar(plato.map(p => ({ ...p, id: '', fecha, hora })));
+      const [a, m, d] = fecha.split('-').map(Number);
+      salud.guardarComida(new Date(a, m - 1, d, hora), t.kcal, t.proteina, t.grasa, t.carbos).catch(() => {});
+    }
     router.back();
+  };
+
+  const analizar = async (desdeFoto: 'camara' | 'galeria' | null) => {
+    try {
+      let imagen: string | undefined;
+      let tipo: string | undefined;
+      if (desdeFoto) {
+        const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.5 };
+        if (desdeFoto === 'camara') {
+          const permiso = await ImagePicker.requestCameraPermissionsAsync();
+          if (!permiso.granted) return Alert.alert('Sin permiso', 'Activá la cámara para NutriDúo en Ajustes.');
+        }
+        const r = desdeFoto === 'camara' ? await ImagePicker.launchCameraAsync(opciones) : await ImagePicker.launchImageLibraryAsync(opciones);
+        if (r.canceled || !r.assets[0]?.base64) return;
+        imagen = r.assets[0].base64;
+        tipo = r.assets[0].mimeType ?? 'image/jpeg';
+      } else if (!textoIa.trim()) return;
+      setPensando(true);
+      setEstimacion(await estimarComida({ texto: textoIa.trim() || undefined, imagen, tipo }));
+    } catch (e) {
+      Alert.alert('No se pudo analizar', e instanceof Error ? e.message : 'Probá de nuevo.');
+    } finally {
+      setPensando(false);
+    }
+  };
+
+  const guardarReceta = () => {
+    const porciones = Math.max(1, numero(receta.porciones));
+    const pesoTotal = plato.reduce((x, p) => x + (p.gramos ?? 0), 0);
+    if (!receta.nombre.trim() || !pesoTotal) return;
+    const t = sumar(plato.map(p => ({ ...p, id: '', fecha, hora })));
+    const f = 100 / pesoTotal;
+    guardarAlimento({
+      nombre: receta.nombre.trim(),
+      kcal: t.kcal * f,
+      proteina: t.proteina * f,
+      grasa: t.grasa * f,
+      carbos: t.carbos * f,
+      porcion: { nombre: 'porción', gramos: Math.round(pesoTotal / porciones) },
+      ingredientes: plato.filter(p => p.gramos).map(p => ({ nombre: p.nombre, gramos: p.gramos as number })),
+    });
+    setReceta({ nombre: '', porciones: '1' });
+    Alert.alert('Receta guardada', 'La encontrás en Biblioteca y en Buscar.');
   };
 
   const cambiarHora = (d: number) => setHora(h => (h + d + 24) % 24);
@@ -85,6 +152,7 @@ export default function Agregar() {
         {([
           ['buscar', 'search', 'Buscar'],
           ['rapido', 'flash-outline', 'Rápido'],
+          ['ia', 'sparkles-outline', 'IA'],
           ['biblioteca', 'library-outline', 'Biblioteca'],
         ] as const).map(([clave, icono, texto]) => (
           <Pressable key={clave} onPress={() => setPestana(clave)} style={[s.fila, { gap: 4, paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: pestana === clave ? colores.principal : 'transparent' }]}>
@@ -92,6 +160,10 @@ export default function Agregar() {
             <Text style={s.texto}>{texto}</Text>
           </Pressable>
         ))}
+        <Pressable onPress={() => router.push({ pathname: '/escanear', params: { fecha, hora: String(hora) } })} style={[s.fila, { gap: 4, paddingVertical: 10 }]}>
+          <Ionicons name="barcode-outline" size={15} color={colores.texto} />
+          <Text style={s.texto}>Escanear</Text>
+        </Pressable>
       </View>
 
       <View style={{ flex: 1 }}>
@@ -162,6 +234,48 @@ export default function Agregar() {
           </ScrollView>
         ) : null}
 
+        {pestana === 'ia' ? (
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+            {!iaDisponible() ? (
+              <Tarjeta>
+                <Text style={s.texto}>La IA todavía no está configurada.</Text>
+                <Text style={s.suave}>Hace falta publicar el servicio de IA y poner su dirección en la app (ver README).</Text>
+              </Tarjeta>
+            ) : null}
+            <Text style={s.suave}>Tomale una foto al plato o describí lo que comiste, y la IA calcula los alimentos y sus macros. Revisá los gramos antes de registrar.</Text>
+            <View style={[s.fila, { gap: 8 }]}>
+              <View style={{ flex: 1 }}><Boton texto="Tomar foto" alPresionar={() => analizar('camara')} deshabilitado={pensando || !iaDisponible()} /></View>
+              <View style={{ flex: 1 }}><Boton texto="Elegir foto" secundario alPresionar={() => analizar('galeria')} deshabilitado={pensando || !iaDisponible()} /></View>
+            </View>
+            <Campo etiqueta="Descripción" placeholder="Ej.: un casado con pollo y una fresco de cas" value={textoIa} onChangeText={setTextoIa} multiline />
+            <Boton texto="Analizar descripción" alPresionar={() => analizar(null)} deshabilitado={pensando || !textoIa.trim() || !iaDisponible()} />
+            {pensando ? <ActivityIndicator color={colores.principal} /> : null}
+            {estimacion ? (
+              <Tarjeta>
+                {estimacion.alimentos.map((a, i) => (
+                  <View key={i} style={[s.fila, { paddingVertical: 6 }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.texto}>{a.nombre} · {Math.round(a.gramos)} g</Text>
+                      <Text style={s.suave}>{Math.round(a.kcal)} kcal · {Math.round(a.proteina)} P · {Math.round(a.grasa)} G · {Math.round(a.carbos)} C</Text>
+                    </View>
+                  </View>
+                ))}
+                {estimacion.nota ? <Text style={[s.suave, { marginTop: 6 }]}>{estimacion.nota}</Text> : null}
+                {estimacion.alimentos.length ? (
+                  <Boton
+                    texto="Agregar todo al plato"
+                    alPresionar={() => {
+                      estimacion.alimentos.forEach(a => alPlato({ nombre: a.nombre, gramos: Math.round(a.gramos), kcal: Math.round(a.kcal), proteina: a.proteina, grasa: a.grasa, carbos: a.carbos }));
+                      setEstimacion(null);
+                      setTextoIa('');
+                    }}
+                  />
+                ) : null}
+              </Tarjeta>
+            ) : null}
+          </ScrollView>
+        ) : null}
+
         {pestana === 'biblioteca' ? (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
             <Text style={s.tituloSeccion}>Mis alimentos</Text>
@@ -169,11 +283,18 @@ export default function Agregar() {
             {datos.misAlimentos.map(a => (
               <Pressable key={a.id} onPress={() => { setElegido(a); setPestana('buscar'); }}>
                 <Tarjeta>
-                  <Text style={s.texto}>{a.nombre}</Text>
-                  <Text style={s.suave}>1 {a.porcion.nombre} ({a.porcion.gramos} g)</Text>
+                  <Text style={s.texto}>{a.ingredientes ? '🍲 ' : ''}{a.nombre}</Text>
+                  <Text style={s.suave}>1 {a.porcion.nombre} ({a.porcion.gramos} g){a.ingredientes ? ` · ${a.ingredientes.length} ingredientes` : ''}{a.codigo ? ' · escaneado' : ''}</Text>
                 </Tarjeta>
               </Pressable>
             ))}
+            <Text style={s.tituloSeccion}>Guardar el plato como receta</Text>
+            <Text style={s.suave}>Agregá los ingredientes al plato (con gramos) y guardalos juntos como una receta.</Text>
+            <View style={[s.fila, { gap: 8 }]}>
+              <View style={{ flex: 2 }}><Campo etiqueta="Nombre de la receta" value={receta.nombre} onChangeText={t => setReceta({ ...receta, nombre: t })} /></View>
+              <View style={{ flex: 1 }}><Campo etiqueta="Porciones" keyboardType="number-pad" value={receta.porciones} onChangeText={t => setReceta({ ...receta, porciones: t })} /></View>
+            </View>
+            <Boton texto="Guardar receta" secundario deshabilitado={!receta.nombre.trim() || !plato.some(p => p.gramos)} alPresionar={guardarReceta} />
             <Text style={s.tituloSeccion}>Crear alimento</Text>
             <Campo etiqueta="Nombre" value={nuevo.nombre} onChangeText={t => setNuevo({ ...nuevo, nombre: t })} />
             <View style={[s.fila, { gap: 8 }]}>

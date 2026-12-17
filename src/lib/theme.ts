@@ -15,6 +15,12 @@ export const colores = {
   proteina: '#EF6F57',
   grasa: '#F2C94C',
   carbos: '#5DBB7A',
+  // Fases del sueño
+  profundo: '#3B5BDB',
+  rem: '#7FA6F5',
+  ligero: '#5C7CFA',
+  despierto: '#F08C6E',
+  activas: '#F2545B',
 };
 
 export const espacio = { xs: 4, s: 8, m: 12, l: 16, xl: 24 };

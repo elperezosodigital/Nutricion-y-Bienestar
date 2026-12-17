@@ -1,12 +1,19 @@
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 
+import { useSincronizarSalud } from '../lib/sincronizarSalud';
 import { ProveedorDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+
+function SincronizarSalud() {
+  useSincronizarSalud();
+  return null;
+}
 
 export default function Raiz() {
   return (
     <ProveedorDatos>
+      <SincronizarSalud />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -22,6 +29,10 @@ export default function Raiz() {
         <Stack.Screen name="pesaje" options={{ title: 'Peso en báscula' }} />
         <Stack.Screen name="programa" options={{ title: 'Editar programa' }} />
         <Stack.Screen name="perfil" options={{ title: 'Perfil' }} />
+        <Stack.Screen name="salud" options={{ title: 'Apple Salud' }} />
+        <Stack.Screen name="sueno" options={{ title: 'Sueño' }} />
+        <Stack.Screen name="actividad" options={{ title: 'Actividad' }} />
+        <Stack.Screen name="escanear" options={{ title: 'Escanear', presentation: 'modal' }} />
       </Stack>
     </ProveedorDatos>
   );

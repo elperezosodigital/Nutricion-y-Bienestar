@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Entrada, Perfil, Pesaje } from './types';
+import type { Alimento, DiaSalud, Entrada, Perfil, Pesaje } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -11,6 +11,16 @@ export interface Datos {
   entradas: Entrada[];
   pesajes: Pesaje[];
   misAlimentos: Alimento[];
+  /** Datos de Apple Salud por día (AAAA-MM-DD). */
+  salud: Record<string, DiaSalud>;
+  ajustes: Ajustes;
+}
+
+export interface Ajustes {
+  /** Leer Apple Salud (Fitness, Sueño, báscula). */
+  saludActiva: boolean;
+  /** Guardar en Salud las calorías y macros registradas. */
+  escribirComidas: boolean;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -26,7 +36,14 @@ export const PERFIL_INICIAL: Perfil = {
   proteina: 'alta',
 };
 
-const VACIO: Datos = { perfil: PERFIL_INICIAL, entradas: [], pesajes: [], misAlimentos: [] };
+const VACIO: Datos = {
+  perfil: PERFIL_INICIAL,
+  entradas: [],
+  pesajes: [],
+  misAlimentos: [],
+  salud: {},
+  ajustes: { saludActiva: false, escribirComidas: false },
+};
 
 interface Acciones {
   listo: boolean;
@@ -37,7 +54,12 @@ interface Acciones {
   guardarPesaje: (p: Pesaje) => void;
   borrarPesaje: (fecha: string) => void;
   guardarAlimento: (a: Omit<Alimento, 'id' | 'propio'>) => Alimento;
+  borrarAlimento: (id: string) => void;
   borrarTodo: () => void;
+  guardarAjustes: (a: Partial<Ajustes>) => void;
+  guardarDiasSalud: (dias: Record<string, DiaSalud>) => void;
+  /** Agrega pesajes de Salud sin pisar los que se anotaron a mano. */
+  importarPesajes: (p: Pesaje[]) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -49,7 +71,10 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(CLAVE)
       .then(texto => {
-        if (texto) setDatos({ ...VACIO, ...(JSON.parse(texto) as Partial<Datos>) });
+        if (texto) {
+          const guardado = JSON.parse(texto) as Partial<Datos>;
+          setDatos({ ...VACIO, ...guardado, ajustes: { ...VACIO.ajustes, ...guardado.ajustes } });
+        }
       })
       .finally(() => setListo(true));
   }, []);
@@ -87,11 +112,37 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     return nuevo;
   }, []);
 
+  const borrarAlimento = useCallback(
+    (id: string) => setDatos(d => ({ ...d, misAlimentos: d.misAlimentos.filter(a => a.id !== id) })),
+    [],
+  );
+
   const borrarTodo = useCallback(() => setDatos(VACIO), []);
 
+  const guardarAjustes = useCallback(
+    (a: Partial<Ajustes>) => setDatos(d => ({ ...d, ajustes: { ...d.ajustes, ...a } })),
+    [],
+  );
+
+  const guardarDiasSalud = useCallback(
+    (dias: Record<string, DiaSalud>) => setDatos(d => ({ ...d, salud: { ...d.salud, ...dias } })),
+    [],
+  );
+
+  const importarPesajes = useCallback(
+    (nuevos: Pesaje[]) =>
+      setDatos(d => {
+        const manuales = new Set(d.pesajes.filter(p => p.origen !== 'salud').map(p => p.fecha));
+        const deSalud = new Map(nuevos.filter(p => !manuales.has(p.fecha)).map(p => [p.fecha, p]));
+        const resto = d.pesajes.filter(p => !deSalud.has(p.fecha));
+        return { ...d, pesajes: [...resto, ...deSalud.values()] };
+      }),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarTodo }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarTodo],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

@@ -28,6 +28,10 @@ export interface Alimento {
   carbos: number;
   porcion: { nombre: string; gramos: number };
   propio?: boolean;
+  /** Código de barras, si vino de un escaneo. */
+  codigo?: string;
+  /** Para recetas: ingredientes y gramos. */
+  ingredientes?: { nombre: string; gramos: number }[];
 }
 
 export interface Entrada {
@@ -45,6 +49,36 @@ export interface Entrada {
 export interface Pesaje {
   fecha: string; // AAAA-MM-DD
   kg: number;
+  /** % de grasa corporal, si la báscula lo da. */
+  grasaPct?: number | null;
+  /** 'salud' cuando vino de Apple Salud (por ejemplo, la báscula Wyze). */
+  origen?: 'manual' | 'salud';
+}
+
+export interface Sueno {
+  /** Minutos dormido en total y por fase. */
+  total: number;
+  profundo: number;
+  rem: number;
+  ligero: number;
+  despierto: number;
+  enCama: number;
+}
+
+export interface Entrenamiento {
+  tipo: string;
+  minutos: number;
+  kcal: number | null;
+  inicio: string; // ISO
+}
+
+/** Datos de un día leídos de Apple Salud. */
+export interface DiaSalud {
+  pasos: number | null;
+  kcalActivas: number | null;
+  kcalReposo: number | null;
+  sueno: Sueno | null;
+  entrenamientos: Entrenamiento[];
 }
 
 export interface Macros {

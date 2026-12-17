@@ -1,0 +1,145 @@
+// Lectura de Apple Salud en iPhone/iPad: app Fitness (calorías, entrenamientos, pasos),
+// app Sueño del Apple Watch y la báscula Wyze (que escribe el peso en Salud).
+import {
+  CategoryValueSleepAnalysis,
+  isHealthDataAvailable,
+  queryCategorySamples,
+  queryQuantitySamples,
+  queryStatisticsForQuantity,
+  queryWorkoutSamples,
+  requestAuthorization,
+  saveQuantitySample,
+  WorkoutActivityType,
+} from '@kingstinct/react-native-healthkit';
+
+import { aFecha, desdeFecha, sumarDias } from './fechas';
+import type { ApiSalud } from './salud.tipos';
+import type { Entrenamiento, Pesaje, Sueno } from './types';
+
+const LECTURA = [
+  'HKQuantityTypeIdentifierStepCount',
+  'HKQuantityTypeIdentifierActiveEnergyBurned',
+  'HKQuantityTypeIdentifierBasalEnergyBurned',
+  'HKQuantityTypeIdentifierBodyMass',
+  'HKQuantityTypeIdentifierBodyFatPercentage',
+  'HKCategoryTypeIdentifierSleepAnalysis',
+  'HKWorkoutTypeIdentifier',
+] as const;
+
+const ESCRITURA = [
+  'HKQuantityTypeIdentifierDietaryEnergyConsumed',
+  'HKQuantityTypeIdentifierDietaryProtein',
+  'HKQuantityTypeIdentifierDietaryFatTotal',
+  'HKQuantityTypeIdentifierDietaryCarbohydrates',
+] as const;
+
+const NOMBRE_ENTRENAMIENTO: Partial<Record<WorkoutActivityType, string>> = {
+  [WorkoutActivityType.walking]: 'Caminata',
+  [WorkoutActivityType.running]: 'Correr',
+  [WorkoutActivityType.cycling]: 'Bicicleta',
+  [WorkoutActivityType.swimming]: 'Natación',
+  [WorkoutActivityType.traditionalStrengthTraining]: 'Pesas',
+  [WorkoutActivityType.functionalStrengthTraining]: 'Fuerza funcional',
+  [WorkoutActivityType.highIntensityIntervalTraining]: 'HIIT',
+  [WorkoutActivityType.yoga]: 'Yoga',
+  [WorkoutActivityType.elliptical]: 'Elíptica',
+  [WorkoutActivityType.hiking]: 'Caminata de montaña',
+  [WorkoutActivityType.dance]: 'Baile',
+  [WorkoutActivityType.coreTraining]: 'Abdomen',
+  [WorkoutActivityType.pilates]: 'Pilates',
+};
+
+const rangoDia = (fecha: string) => ({ startDate: desdeFecha(fecha), endDate: desdeFecha(sumarDias(fecha, 1)) });
+
+async function suma(id: 'HKQuantityTypeIdentifierStepCount' | 'HKQuantityTypeIdentifierActiveEnergyBurned' | 'HKQuantityTypeIdentifierBasalEnergyBurned', unidad: 'count' | 'kcal', fecha: string) {
+  try {
+    const r = await queryStatisticsForQuantity(id, ['cumulativeSum'], { filter: { date: rangoDia(fecha) }, unit: unidad });
+    return r.sumQuantity ? Math.round(r.sumQuantity.quantity) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sueño de la noche que termina en la mañana de `fecha` (de 6 p. m. del día anterior a 6 p. m.). */
+async function sueno(fecha: string): Promise<Sueno | null> {
+  const fin = desdeFecha(fecha);
+  fin.setHours(18);
+  const inicio = new Date(fin.getTime() - 24 * 3600e3);
+  const muestras = await queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', {
+    limit: 0,
+    filter: { date: { startDate: inicio, endDate: fin } },
+  });
+  if (!muestras.length) return null;
+  const s: Sueno = { total: 0, profundo: 0, rem: 0, ligero: 0, despierto: 0, enCama: 0 };
+  for (const m of muestras) {
+    const min = (m.endDate.getTime() - m.startDate.getTime()) / 60000;
+    switch (m.value) {
+      case CategoryValueSleepAnalysis.asleepDeep: s.profundo += min; s.total += min; break;
+      case CategoryValueSleepAnalysis.asleepREM: s.rem += min; s.total += min; break;
+      case CategoryValueSleepAnalysis.asleepCore: s.ligero += min; s.total += min; break;
+      case CategoryValueSleepAnalysis.asleepUnspecified: s.ligero += min; s.total += min; break;
+      case CategoryValueSleepAnalysis.awake: s.despierto += min; break;
+      case CategoryValueSleepAnalysis.inBed: s.enCama += min; break;
+    }
+  }
+  (Object.keys(s) as (keyof Sueno)[]).forEach(k => (s[k] = Math.round(s[k])));
+  return s;
+}
+
+async function entrenamientos(fecha: string): Promise<Entrenamiento[]> {
+  const lista = await queryWorkoutSamples({ limit: 0, filter: { date: rangoDia(fecha) } });
+  return lista.map(w => ({
+    tipo: NOMBRE_ENTRENAMIENTO[w.workoutActivityType] ?? 'Entrenamiento',
+    minutos: Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1)),
+    kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
+    inicio: w.startDate.toISOString(),
+  }));
+}
+
+export const salud: ApiSalud = {
+  disponible: () => {
+    try {
+      return isHealthDataAvailable();
+    } catch {
+      return false;
+    }
+  },
+
+  pedirPermisos: async () => requestAuthorization({ toRead: [...LECTURA, ...ESCRITURA], toShare: ESCRITURA }),
+
+  leerDia: async fecha => {
+    const [pasos, kcalActivas, kcalReposo, s, e] = await Promise.all([
+      suma('HKQuantityTypeIdentifierStepCount', 'count', fecha),
+      suma('HKQuantityTypeIdentifierActiveEnergyBurned', 'kcal', fecha),
+      suma('HKQuantityTypeIdentifierBasalEnergyBurned', 'kcal', fecha),
+      sueno(fecha).catch(() => null),
+      entrenamientos(fecha).catch(() => []),
+    ]);
+    return { pasos, kcalActivas, kcalReposo, sueno: s, entrenamientos: e };
+  },
+
+  leerPesajes: async desde => {
+    const filtro = { date: { startDate: desdeFecha(desde) } };
+    const [pesos, grasas] = await Promise.all([
+      queryQuantitySamples('HKQuantityTypeIdentifierBodyMass', { limit: 0, ascending: true, unit: 'kg', filter: filtro }),
+      queryQuantitySamples('HKQuantityTypeIdentifierBodyFatPercentage', { limit: 0, ascending: true, unit: '%', filter: filtro }).catch(() => []),
+    ]);
+    const grasaPorDia = new Map<string, number>();
+    for (const g of grasas) grasaPorDia.set(aFecha(g.startDate), g.quantity > 1 ? g.quantity : g.quantity * 100);
+    const porDia = new Map<string, Pesaje>();
+    for (const p of pesos) {
+      const fecha = aFecha(p.startDate);
+      porDia.set(fecha, { fecha, kg: Math.round(p.quantity * 10) / 10, grasaPct: grasaPorDia.get(fecha) ?? null, origen: 'salud' });
+    }
+    return [...porDia.values()];
+  },
+
+  guardarComida: async (fechaHora, kcal, proteina, grasa, carbos) => {
+    await Promise.all([
+      saveQuantitySample('HKQuantityTypeIdentifierDietaryEnergyConsumed', 'kcal', kcal, fechaHora, fechaHora),
+      saveQuantitySample('HKQuantityTypeIdentifierDietaryProtein', 'g', proteina, fechaHora, fechaHora),
+      saveQuantitySample('HKQuantityTypeIdentifierDietaryFatTotal', 'g', grasa, fechaHora, fechaHora),
+      saveQuantitySample('HKQuantityTypeIdentifierDietaryCarbohydrates', 'g', carbos, fechaHora, fechaHora),
+    ]);
+  },
+};
