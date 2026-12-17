@@ -91,13 +91,15 @@ export default function Medidas() {
       </View>
 
       <Tarjeta estilo={{ gap: 10 }}>
-        <View style={[s.fila, { gap: 8, flexWrap: 'wrap' }]}>
-          {PARTES.map(([k, nombre]) => (
-            <View key={k} style={{ width: '48%' }}>
-              <Campo etiqueta={nombre} unidad="cm" keyboardType="decimal-pad" value={valores[k]} onChangeText={t => setValores({ ...valores, [k]: t })} />
-            </View>
-          ))}
-        </View>
+        {[0, 2, 4].map(i => (
+          <View key={i} style={[s.fila, { gap: 8, alignItems: 'flex-start' }]}>
+            {PARTES.slice(i, i + 2).map(([k, nombre]) => (
+              <View key={k} style={{ flex: 1 }}>
+                <Campo etiqueta={nombre} unidad="cm" keyboardType="decimal-pad" value={valores[k]} onChangeText={t => setValores({ ...valores, [k]: t })} />
+              </View>
+            ))}
+          </View>
+        ))}
         <Boton texto="Guardar medidas" alPresionar={() => guardar()} />
         {actual ? <Boton texto="Borrar este día" secundario alPresionar={() => { borrarMedida(fecha); setValores(vacios()); }} /> : null}
       </Tarjeta>
@@ -120,11 +122,11 @@ export default function Medidas() {
       ) : null}
 
       <TituloSeccion texto="Tendencia" />
-      <View style={[s.fila, { backgroundColor: colores.tarjetaAlta, borderRadius: 999, padding: 3, flexWrap: 'wrap' }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ backgroundColor: colores.tarjetaAlta, borderRadius: 999, padding: 3, gap: 2 }}>
         {PARTES.map(([k, nombre]) => (
           <Pastilla key={k} texto={nombre} activa={grafica === k} alPresionar={() => setGrafica(k)} />
         ))}
-      </View>
+      </ScrollView>
       <Tarjeta estilo={{ gap: 8 }}>
         <MiniLinea valores={serie.map(x => x.v)} color={colores.proteina} alto={140} ancho={ancho} puntos />
         {serie.length > 1 ? (

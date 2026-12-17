@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View, type SwitchProps, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { colores, espacio, radio } from '../lib/theme';
 
@@ -71,6 +71,11 @@ export function Opcion({ titulo, detalle, activa, alPresionar }: { titulo: strin
       <View style={[s.radio, activa && s.radioActivo]} />
     </Pressable>
   );
+}
+
+/** Interruptor con colores claros: gris apagado, verde prendido. */
+export function Interruptor(props: SwitchProps) {
+  return <Switch trackColor={{ false: '#4A4A4A', true: colores.carbos }} ios_backgroundColor="#4A4A4A" thumbColor="#FFFFFF" {...props} />;
 }
 
 export const s = StyleSheet.create({

@@ -1,6 +1,6 @@
-import { Alert, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 
-import { Boton, s, Tarjeta } from '../components/ui';
+import { Boton, Interruptor, s, Tarjeta } from '../components/ui';
 import { salud } from '../lib/salud';
 import { useSincronizarSalud } from '../lib/sincronizarSalud';
 import { useDatos } from '../lib/store';
@@ -39,14 +39,14 @@ export default function Salud() {
             <Text style={[s.texto, { fontWeight: '600' }]}>Leer Apple Salud</Text>
             <Text style={s.suave}>Pasos, calorías y entrenamientos de Fitness, sueño del Apple Watch y peso de la báscula Wyze.</Text>
           </View>
-          <Switch value={saludActiva} onValueChange={activar} disabled={!disponible} />
+          <Interruptor value={saludActiva} onValueChange={activar} disabled={!disponible} />
         </View>
         <View style={s.fila}>
           <View style={{ flex: 1 }}>
             <Text style={[s.texto, { fontWeight: '600' }]}>Guardar comidas en Salud</Text>
             <Text style={s.suave}>Cada registro suma calorías, proteína, grasa y carbohidratos en Salud.</Text>
           </View>
-          <Switch value={escribirComidas} onValueChange={v => guardarAjustes({ escribirComidas: v })} disabled={!disponible || !saludActiva} />
+          <Interruptor value={escribirComidas} onValueChange={v => guardarAjustes({ escribirComidas: v })} disabled={!disponible || !saludActiva} />
         </View>
       </Tarjeta>
 
