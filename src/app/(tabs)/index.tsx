@@ -7,7 +7,7 @@ import { AnilloCalorias, Barras, BarraMacro, MiniLinea } from '../../components/
 import { Encabezado, Pastilla, s, Tarjeta, TituloSeccion } from '../../components/ui';
 import { pesoTendencia } from '../../lib/calculos';
 import { desdeFecha, hoy, sumarDias } from '../../lib/fechas';
-import { calcularResumen, totalDelDia } from '../../lib/resumen';
+import { calcularResumen, checkinPendiente, totalDelDia } from '../../lib/resumen';
 import { useDatos } from '../../lib/store';
 import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
@@ -32,6 +32,15 @@ export default function Panel() {
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={[s.contenido, { paddingTop: arriba + 8 }]}>
       <Encabezado texto="Panel" />
+
+      {checkinPendiente(datos) && (datos.entradas.length > 0 || datos.pesajes.length > 0) ? (
+        <Pressable onPress={() => router.push('/checkin')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.calorias }}>
+            <Text style={[s.texto, { flex: 1 }]}>Tu check-in semanal está listo</Text>
+            <Text style={{ color: colores.calorias, fontWeight: '600' }}>Ver</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
 
       <Text style={s.tituloSeccion}>Nutrición diaria</Text>
       <Tarjeta estilo={{ alignItems: 'center', gap: 16 }}>
@@ -59,11 +68,11 @@ export default function Panel() {
 
       <TituloSeccion texto="Análisis" />
       <View style={[s.fila, { gap: 12 }]}>
-        <Pressable style={{ flex: 1 }} onPress={() => router.push('/estrategia')}>
+        <Pressable style={{ flex: 1 }} onPress={() => router.push('/gasto')}>
           <Tarjeta estilo={{ gap: 6 }}>
             <Text style={s.texto}>Gasto energético</Text>
             <Text style={s.suave}>{resumen.gastoPorDatos ? 'Según tus datos' : 'Estimado inicial'}</Text>
-            <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600', marginTop: 8 }}>{resumen.gasto} <Text style={s.suave}>kcal</Text></Text>
+            <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600', marginTop: 8 }}>{resumen.gastoActual} <Text style={s.suave}>kcal</Text></Text>
           </Tarjeta>
         </Pressable>
         <Pressable style={{ flex: 1 }} onPress={() => router.push('/pesaje')}>

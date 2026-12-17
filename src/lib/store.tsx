@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, DiaSalud, Entrada, Perfil, Pesaje } from './types';
+import type { Alimento, Checkin, DiaSalud, Entrada, Perfil, Pesaje } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -14,6 +14,10 @@ export interface Datos {
   /** Datos de Apple Salud por día (AAAA-MM-DD). */
   salud: Record<string, DiaSalud>;
   ajustes: Ajustes;
+  /** Historial de check-ins semanales (más viejo primero). */
+  checkins: Checkin[];
+  /** Días que no cuentan para calcular el gasto (registro incompleto). */
+  diasExcluidos: string[];
 }
 
 export interface Ajustes {
@@ -21,6 +25,8 @@ export interface Ajustes {
   saludActiva: boolean;
   /** Guardar en Salud las calorías y macros registradas. */
   escribirComidas: boolean;
+  /** Día del check-in semanal: 0 domingo … 6 sábado. */
+  diaCheckin: number;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -42,7 +48,9 @@ const VACIO: Datos = {
   pesajes: [],
   misAlimentos: [],
   salud: {},
-  ajustes: { saludActiva: false, escribirComidas: false },
+  ajustes: { saludActiva: false, escribirComidas: false, diaCheckin: 1 },
+  checkins: [],
+  diasExcluidos: [],
 };
 
 interface Acciones {
@@ -60,6 +68,9 @@ interface Acciones {
   guardarDiasSalud: (dias: Record<string, DiaSalud>) => void;
   /** Agrega pesajes de Salud sin pisar los que se anotaron a mano. */
   importarPesajes: (p: Pesaje[]) => void;
+  guardarCheckin: (c: Checkin) => void;
+  borrarCheckin: (fecha: string) => void;
+  alternarDiaExcluido: (fecha: string) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -140,9 +151,29 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [],
   );
 
+  const guardarCheckin = useCallback(
+    (c: Checkin) =>
+      setDatos(d => ({ ...d, checkins: [...d.checkins.filter(x => x.fecha !== c.fecha), c].sort((a, b) => a.fecha.localeCompare(b.fecha)) })),
+    [],
+  );
+
+  const borrarCheckin = useCallback(
+    (fecha: string) => setDatos(d => ({ ...d, checkins: d.checkins.filter(x => x.fecha !== fecha) })),
+    [],
+  );
+
+  const alternarDiaExcluido = useCallback(
+    (fecha: string) =>
+      setDatos(d => ({
+        ...d,
+        diasExcluidos: d.diasExcluidos.includes(fecha) ? d.diasExcluidos.filter(f => f !== fecha) : [...d.diasExcluidos, fecha],
+      })),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

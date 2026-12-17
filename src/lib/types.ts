@@ -46,6 +46,18 @@ export interface Entrada {
   carbos: number;
 }
 
+/** Revisión semanal: el gasto y la meta que quedaron desde ese día. */
+export interface Checkin {
+  fecha: string; // AAAA-MM-DD
+  gasto: number;
+  gastoPorDatos: boolean;
+  meta: Macros;
+  pesoTendenciaKg: number | null;
+  /** Promedio de calorías de los 7 días anteriores con registros. */
+  promedioKcal: number | null;
+  diasRegistrados: number;
+}
+
 export interface Pesaje {
   fecha: string; // AAAA-MM-DD
   kg: number;
