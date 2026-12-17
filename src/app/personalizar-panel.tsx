@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { s, Tarjeta } from '../components/ui';
+import { Interruptor, s, Tarjeta } from '../components/ui';
 import { SECCIONES_PANEL, useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
@@ -23,7 +23,7 @@ export default function PersonalizarPanel() {
       <Tarjeta estilo={{ paddingVertical: 4 }}>
         {panel.map((p, i) => (
           <View key={p.clave} style={[s.fila, { paddingVertical: 10, gap: 10, borderBottomWidth: i < panel.length - 1 ? 1 : 0, borderBottomColor: colores.borde }]}>
-            <Switch value={p.visible} onValueChange={v => guardarAjustes({ panel: panel.map(x => (x.clave === p.clave ? { ...x, visible: v } : x)) })} />
+            <Interruptor value={p.visible} onValueChange={v => guardarAjustes({ panel: panel.map(x => (x.clave === p.clave ? { ...x, visible: v } : x)) })} />
             <Text style={[s.texto, { flex: 1, opacity: p.visible ? 1 : 0.5 }]}>{SECCIONES_PANEL[p.clave]}</Text>
             <Pressable onPress={() => mover(i, -1)} hitSlop={8} accessibilityLabel="Subir">
               <Ionicons name="arrow-up" size={20} color={i === 0 ? colores.borde : colores.texto} />
