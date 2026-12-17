@@ -1,0 +1,53 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Encabezado, s, TituloSeccion } from '../../components/ui';
+import { useDatos } from '../../lib/store';
+import { colores } from '../../lib/theme';
+
+type Icono = ComponentProps<typeof Ionicons>['name'];
+
+function Fila({ icono, texto, detalle, alPresionar }: { icono: Icono; texto: string; detalle?: string; alPresionar?: () => void }) {
+  return (
+    <Pressable onPress={alPresionar} style={[s.fila, { padding: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: colores.borde }]}>
+      <Ionicons name={icono} size={20} color={colores.texto} />
+      <Text style={[s.texto, { flex: 1 }]}>{texto}</Text>
+      {detalle ? <Text style={s.suave}>{detalle}</Text> : null}
+      {alPresionar ? <Ionicons name="chevron-forward" size={16} color={colores.textoSuave} /> : null}
+    </Pressable>
+  );
+}
+
+export default function Mas() {
+  const { borrarTodo } = useDatos();
+  const arriba = useSafeAreaInsets().top;
+
+  const confirmarBorrado = () =>
+    Alert.alert('Borrar todos los datos', 'Se borran comidas, pesajes, alimentos propios y perfil de este teléfono. No se puede deshacer.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Borrar todo', style: 'destructive', onPress: borrarTodo },
+    ]);
+
+  return (
+    <ScrollView style={s.pantalla} contentContainerStyle={[s.contenido, { paddingTop: arriba + 8 }]}>
+      <Encabezado texto="Más" />
+      <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
+        <Fila icono="person-circle-outline" texto="Perfil" alPresionar={() => router.push('/perfil')} />
+        <Fila icono="heart-outline" texto="Apple Salud" detalle="Próximamente" />
+        <Fila icono="speedometer-outline" texto="Unidades" detalle="kg y g" />
+      </View>
+
+      <TituloSeccion texto="Datos" />
+      <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
+        <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
+        <Fila icono="trash-outline" texto="Borrar todos los datos" alPresionar={confirmarBorrado} />
+      </View>
+
+      <Text style={[s.suave, { textAlign: 'center', marginTop: 16 }]}>Versión {Constants.expoConfig?.version ?? '0.1.0'}</Text>
+    </ScrollView>
+  );
+}
