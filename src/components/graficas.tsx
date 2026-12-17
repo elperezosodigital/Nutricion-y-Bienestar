@@ -84,3 +84,30 @@ export function Barras({ valores, etiquetas, color, alto = 160, ancho = 320 }: {
     </View>
   );
 }
+
+/** Barras apiladas (fases del sueño, etc.). Cada valor es una lista de partes en el orden de `colores`. */
+export function BarrasApiladas({ partes, etiquetas, colores: tonos, alto = 160, ancho = 320 }: { partes: number[][]; etiquetas: string[]; colores: string[]; alto?: number; ancho?: number }) {
+  const max = Math.max(...partes.map(p => p.reduce((a, b) => a + b, 0)), 1);
+  const paso = ancho / Math.max(partes.length, 1);
+  return (
+    <View>
+      <Svg width={ancho} height={alto}>
+        {partes.map((p, i) => {
+          const x = i * paso + paso * 0.15;
+          const w = paso * 0.7;
+          let y = alto;
+          return p.map((v, j) => {
+            const h = (v / max) * (alto - 8);
+            y -= h;
+            return <Path key={`${i}-${j}`} d={`M${x} ${y + h}V${y}H${x + w}V${y + h}Z`} fill={tonos[j]} />;
+          });
+        })}
+      </Svg>
+      <View style={{ flexDirection: 'row', width: ancho }}>
+        {etiquetas.map((e, i) => (
+          <Text key={i} style={{ width: paso, textAlign: 'center', color: colores.textoSuave, fontSize: 11 }}>{e}</Text>
+        ))}
+      </View>
+    </View>
+  );
+}

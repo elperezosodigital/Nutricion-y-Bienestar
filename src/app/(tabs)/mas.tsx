@@ -23,7 +23,7 @@ function Fila({ icono, texto, detalle, alPresionar }: { icono: Icono; texto: str
 }
 
 export default function Mas() {
-  const { borrarTodo } = useDatos();
+  const { datos, borrarTodo } = useDatos();
   const arriba = useSafeAreaInsets().top;
 
   const confirmarBorrado = () =>
@@ -37,7 +37,9 @@ export default function Mas() {
       <Encabezado texto="Más" />
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="person-circle-outline" texto="Perfil" alPresionar={() => router.push('/perfil')} />
-        <Fila icono="heart-outline" texto="Apple Salud" detalle="Próximamente" />
+        <Fila icono="heart-outline" texto="Apple Salud" detalle={datos.ajustes.saludActiva ? 'Conectada' : 'Apagada'} alPresionar={() => router.push('/salud')} />
+        <Fila icono="moon-outline" texto="Sueño" alPresionar={() => router.push('/sueno')} />
+        <Fila icono="walk-outline" texto="Actividad y entrenamientos" alPresionar={() => router.push('/actividad')} />
         <Fila icono="speedometer-outline" texto="Unidades" detalle="kg y g" />
       </View>
 

@@ -9,6 +9,7 @@ import { pesoTendencia } from '../../lib/calculos';
 import { desdeFecha, hoy, sumarDias } from '../../lib/fechas';
 import { calcularResumen, totalDelDia } from '../../lib/resumen';
 import { useDatos } from '../../lib/store';
+import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
 
 const INICIAL_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
@@ -26,6 +27,7 @@ export default function Panel() {
   const diasConPesaje = semana.filter(f => datos.pesajes.some(p => p.fecha === f)).length;
   const diasConComida = semana.filter(f => datos.entradas.some(e => e.fecha === f)).length;
   const { meta } = resumen;
+  const saludHoy = datos.salud[fecha];
 
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={[s.contenido, { paddingTop: arriba + 8 }]}>
@@ -75,6 +77,47 @@ export default function Panel() {
           </Tarjeta>
         </Pressable>
       </View>
+
+      <TituloSeccion texto="Salud y actividad" accion="Ver todo" alPresionar={() => router.push('/actividad')} />
+      <View style={[s.fila, { gap: 12 }]}>
+        <Pressable style={{ flex: 1 }} onPress={() => router.push('/actividad')}>
+          <Tarjeta estilo={{ gap: 4 }}>
+            <Text style={s.texto}>Pasos</Text>
+            <Text style={s.suave}>Hoy</Text>
+            <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600', marginTop: 6 }}>{saludHoy?.pasos != null ? miles(saludHoy.pasos) : '—'}</Text>
+          </Tarjeta>
+        </Pressable>
+        <Pressable style={{ flex: 1 }} onPress={() => router.push('/actividad')}>
+          <Tarjeta estilo={{ gap: 4 }}>
+            <Text style={s.texto}>Calorías activas</Text>
+            <Text style={s.suave}>Fitness, hoy</Text>
+            <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600', marginTop: 6 }}>{saludHoy?.kcalActivas != null ? miles(saludHoy.kcalActivas) : '—'} <Text style={s.suave}>kcal</Text></Text>
+          </Tarjeta>
+        </Pressable>
+      </View>
+      <View style={[s.fila, { gap: 12 }]}>
+        <Pressable style={{ flex: 1 }} onPress={() => router.push('/sueno')}>
+          <Tarjeta estilo={{ gap: 4 }}>
+            <Text style={s.texto}>Sueño</Text>
+            <Text style={s.suave}>Anoche</Text>
+            <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600', marginTop: 6 }}>{saludHoy?.sueno?.total ? horasMin(saludHoy.sueno.total) : '—'}</Text>
+          </Tarjeta>
+        </Pressable>
+        <Pressable style={{ flex: 1 }} onPress={() => router.push('/actividad')}>
+          <Tarjeta estilo={{ gap: 4 }}>
+            <Text style={s.texto}>Entrenamientos</Text>
+            <Text style={s.suave}>Hoy</Text>
+            <Text style={{ color: colores.texto, fontSize: 15, marginTop: 6 }} numberOfLines={2}>
+              {saludHoy?.entrenamientos.length ? saludHoy.entrenamientos.map(e => `${e.tipo} ${e.minutos} min`).join(', ') : '—'}
+            </Text>
+          </Tarjeta>
+        </Pressable>
+      </View>
+      {!datos.ajustes.saludActiva ? (
+        <Pressable onPress={() => router.push('/salud')}>
+          <Text style={[s.suave, { textAlign: 'center' }]}>Conectá Apple Salud en Más › Apple Salud para ver estos datos.</Text>
+        </Pressable>
+      ) : null}
 
       <TituloSeccion texto="Calorías de la semana" />
       <Tarjeta>

@@ -1,0 +1,66 @@
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
+
+import { Boton, s, Tarjeta } from '../components/ui';
+import { salud } from '../lib/salud';
+import { useSincronizarSalud } from '../lib/sincronizarSalud';
+import { useDatos } from '../lib/store';
+import { colores } from '../lib/theme';
+
+export default function Salud() {
+  const { datos, guardarAjustes } = useDatos();
+  const sincronizar = useSincronizarSalud();
+  const disponible = salud.disponible();
+  const { saludActiva, escribirComidas } = datos.ajustes;
+
+  const activar = async (valor: boolean) => {
+    if (!valor) {
+      guardarAjustes({ saludActiva: false });
+      return;
+    }
+    try {
+      await salud.pedirPermisos();
+      guardarAjustes({ saludActiva: true });
+    } catch {
+      Alert.alert('Apple Salud', 'No se pudo pedir el permiso. Revisalo en Ajustes > Salud > Acceso a datos.');
+    }
+  };
+
+  return (
+    <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
+      {!disponible ? (
+        <Tarjeta>
+          <Text style={s.texto}>Apple Salud solo está en iPhone y iPad, y necesita la app instalada desde TestFlight (no funciona en Expo Go).</Text>
+        </Tarjeta>
+      ) : null}
+
+      <Tarjeta estilo={{ gap: 14 }}>
+        <View style={s.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>Leer Apple Salud</Text>
+            <Text style={s.suave}>Pasos, calorías y entrenamientos de Fitness, sueño del Apple Watch y peso de la báscula Wyze.</Text>
+          </View>
+          <Switch value={saludActiva} onValueChange={activar} disabled={!disponible} />
+        </View>
+        <View style={s.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>Guardar comidas en Salud</Text>
+            <Text style={s.suave}>Cada registro suma calorías, proteína, grasa y carbohidratos en Salud.</Text>
+          </View>
+          <Switch value={escribirComidas} onValueChange={v => guardarAjustes({ escribirComidas: v })} disabled={!disponible || !saludActiva} />
+        </View>
+      </Tarjeta>
+
+      <Tarjeta estilo={{ gap: 8 }}>
+        <Text style={[s.texto, { fontWeight: '600' }]}>Báscula Wyze</Text>
+        <Text style={s.suave}>
+          En la app de Wyze: Báscula › Ajustes › Apple Salud, y activá Peso y Grasa corporal. Cada pesaje pasa a Salud y de ahí entra solo a esta app. Si ese día anotaste el peso a mano, se respeta el tuyo.
+        </Text>
+      </Tarjeta>
+
+      <Boton texto="Sincronizar ahora" secundario deshabilitado={!saludActiva} alPresionar={sincronizar} />
+      <Text style={[s.suave, { color: colores.textoSuave }]}>
+        Se sincroniza solo cada vez que abrís la app: los últimos 14 días de actividad y sueño, y 90 días de pesajes.
+      </Text>
+    </ScrollView>
+  );
+}
