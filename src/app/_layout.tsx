@@ -37,6 +37,9 @@ export default function Raiz() {
         <Stack.Screen name="gasto" options={{ title: 'Gasto energético' }} />
         <Stack.Screen name="historial-metas" options={{ title: 'Historial de metas' }} />
         <Stack.Screen name="dias" options={{ title: 'Datos de nutrición' }} />
+        <Stack.Screen name="medidas" options={{ title: 'Medidas y fotos' }} />
+        <Stack.Screen name="nutrientes" options={{ title: 'Nutrientes del día' }} />
+        <Stack.Screen name="personalizar-panel" options={{ title: 'Personalizar el Panel' }} />
       </Stack>
     </ProveedorDatos>
   );

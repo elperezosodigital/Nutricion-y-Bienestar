@@ -36,6 +36,9 @@ export async function buscarCodigo(codigo: string): Promise<Omit<Alimento, 'id'>
     proteina: num(n['proteins_100g']),
     grasa: num(n['fat_100g']),
     carbos: num(n['carbohydrates_100g']),
+    ...(n['fiber_100g'] != null ? { fibra: num(n['fiber_100g']) } : {}),
+    ...(n['sugars_100g'] != null ? { azucar: num(n['sugars_100g']) } : {}),
+    ...(n['sodium_100g'] != null ? { sodio: Math.round(num(n['sodium_100g']) * 1000) } : {}),
     porcion: porcionG ? { nombre: p.serving_size || 'porción', gramos: porcionG } : { nombre: '100 g', gramos: 100 },
     codigo,
   };

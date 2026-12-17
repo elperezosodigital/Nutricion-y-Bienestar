@@ -28,6 +28,10 @@ export interface Alimento {
   carbos: number;
   porcion: { nombre: string; gramos: number };
   propio?: boolean;
+  /** Micronutrientes por 100 g, si se conocen. Sodio en mg. */
+  fibra?: number;
+  azucar?: number;
+  sodio?: number;
   /** Código de barras, si vino de un escaneo. */
   codigo?: string;
   /** Para recetas: ingredientes y gramos. */
@@ -44,6 +48,22 @@ export interface Entrada {
   proteina: number;
   grasa: number;
   carbos: number;
+  fibra?: number;
+  azucar?: number;
+  sodio?: number;
+}
+
+/** Medidas corporales en cm y fotos de progreso de un día. */
+export interface Medida {
+  fecha: string; // AAAA-MM-DD
+  cintura?: number;
+  cadera?: number;
+  pecho?: number;
+  brazo?: number;
+  muslo?: number;
+  cuello?: number;
+  /** Fotos guardadas dentro de la app (file://…). */
+  fotos?: string[];
 }
 
 /** Revisión semanal: el gasto y la meta que quedaron desde ese día. */
