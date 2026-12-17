@@ -18,7 +18,8 @@
           "UIInterfaceOrientationLandscapeRight"
         ]
       },
-      "requireFullScreen": false
+      "requireFullScreen": false,
+      "appleTeamId": "7QSA2NAQY9"
     },
     "android": {
       "package": "com.elperezosodigital.nutriduo",
