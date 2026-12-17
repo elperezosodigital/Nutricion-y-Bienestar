@@ -9,7 +9,16 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.elperezosodigital.nutriduo"
+      "bundleIdentifier": "com.elperezosodigital.nutriduo",
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
+      "requireFullScreen": false
     },
     "android": {
       "package": "com.elperezosodigital.nutriduo",
@@ -47,7 +56,8 @@
           "cameraPermission": "NutriDúo usa la cámara para fotografiar tus comidas y escanear códigos de barras."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "@bacons/apple-targets"
     ]
   }
 }

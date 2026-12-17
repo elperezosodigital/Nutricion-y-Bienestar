@@ -57,3 +57,19 @@ npx wrangler deploy
 ```
 
 Después copiar `.env.example` a `.env`, poner la dirección que dio `wrangler deploy` y la misma `CLAVE_APP`, y volver a compilar la app.
+
+## Fase 3: check-in semanal
+
+En Estrategia se elige el día del check-in. Ese día la app muestra la semana, el gasto calculado con lo que comiste y tu peso tendencia, y la meta nueva; la meta solo cambia al aplicar el check-in. También hay historial de metas, gráfico de gasto (1S a Todo) y una lista de días para marcar los incompletos, que no cuentan para el gasto.
+
+## Fase 4: medidas, nutrientes y exportar
+
+Medidas corporales con fotos de progreso (se guardan solo en el teléfono), nutrientes del día (fibra, azúcar y sodio de productos escaneados), nota por día, Panel personalizable y exportación de todo a CSV.
+
+## Fase 5: iPad, Mac y Apple Watch
+
+- **iPad**: el contenido se centra y el Panel pasa a dos columnas en horizontal. El iPad puede girar; el iPhone se queda vertical.
+- **Mac**: en Macs con chip Apple la app de iPad corre tal cual ("Diseñada para iPad"); se activa en App Store Connect al publicar.
+- **Apple Watch** (`targets/reloj`, SwiftUI): calorías restantes, macros, pasos y calorías activas del día, y "Agregar rápido" de calorías y proteína. Lo que se agrega en el reloj se guarda en Apple Salud y el iPhone lo importa al Registro. Para que el reloj cuente también lo registrado en el iPhone, activar Más › Apple Salud › Guardar comidas en Salud. La meta del reloj se ajusta a mano en su última pantalla.
+
+El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se compila desde Xcode. Antes hay que poner el Team ID de Apple en `app.json` › `expo.ios.appleTeamId`.

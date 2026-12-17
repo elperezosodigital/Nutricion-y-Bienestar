@@ -51,6 +51,8 @@ export interface Entrada {
   fibra?: number;
   azucar?: number;
   sodio?: number;
+  /** Id de la muestra de Salud cuando vino del Apple Watch (para no duplicarla). */
+  origenId?: string;
 }
 
 /** Medidas corporales en cm y fotos de progreso de un día. */

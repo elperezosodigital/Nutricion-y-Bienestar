@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnilloCalorias, Barras, BarraMacro, MiniLinea } from '../../components/graficas';
@@ -30,6 +30,9 @@ export default function Panel() {
   const diasConComida = semana.filter(f => datos.entradas.some(e => e.fecha === f)).length;
   const { meta } = resumen;
   const saludHoy = datos.salud[fecha];
+  // iPad horizontal o Mac: secciones en dos columnas.
+  const dosColumnas = useWindowDimensions().width >= 900;
+  const visibles = datos.ajustes.panel.filter(p => p.visible);
   const cintura = datos.medidas
     .filter(m => m.cintura != null)
     .slice(-10)
@@ -178,7 +181,7 @@ export default function Panel() {
   };
 
   return (
-    <ScrollView style={s.pantalla} contentContainerStyle={[s.contenido, { paddingTop: arriba + 8 }]}>
+    <ScrollView style={s.pantalla} contentContainerStyle={[s.contenido, { paddingTop: arriba + 8 }, dosColumnas && { maxWidth: 1200 }]}>
       <Encabezado texto="Panel" />
 
       {checkinPendiente(datos) && (datos.entradas.length > 0 || datos.pesajes.length > 0) ? (
@@ -190,11 +193,21 @@ export default function Panel() {
         </Pressable>
       ) : null}
 
-      {datos.ajustes.panel
-        .filter(p => p.visible)
-        .map(p => (
-          <Fragment key={p.clave}>{secciones[p.clave]}</Fragment>
-        ))}
+      {dosColumnas ? (
+        <View style={[s.fila, { alignItems: 'flex-start', gap: 16 }]}>
+          {[0, 1].map(col => (
+            <View key={col} style={{ flex: 1, gap: 12 }}>
+              {visibles
+                .filter((_, i) => i % 2 === col)
+                .map(p => (
+                  <Fragment key={p.clave}>{secciones[p.clave]}</Fragment>
+                ))}
+            </View>
+          ))}
+        </View>
+      ) : (
+        visibles.map(p => <Fragment key={p.clave}>{secciones[p.clave]}</Fragment>)
+      )}
       <Pressable onPress={() => router.push('/personalizar-panel')}>
         <Text style={[s.suave, { textAlign: 'center', marginTop: 8 }]}>Personalizar el Panel</Text>
       </Pressable>

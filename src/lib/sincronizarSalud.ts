@@ -15,7 +15,7 @@ const DIAS_RECIENTES = 14;
  * y los pesajes de los últimos 90 días (báscula Wyze u otra).
  */
 export function useSincronizarSalud() {
-  const { listo, datos, guardarDiasSalud, importarPesajes } = useDatos();
+  const { listo, datos, guardarDiasSalud, importarPesajes, importarComidasReloj } = useDatos();
   const activa = listo && datos.ajustes.saludActiva && salud.disponible();
 
   const sincronizar = useCallback(async () => {
@@ -27,10 +27,11 @@ export function useSincronizarSalud() {
       fechas.forEach((f, i) => (mapa[f] = dias[i]));
       guardarDiasSalud(mapa);
       importarPesajes(await salud.leerPesajes(sumarDias(hoy(), -90)));
+      importarComidasReloj(await salud.leerComidasReloj(sumarDias(hoy(), -7)));
     } catch {
       // Sin permisos o sin datos: la app sigue con lo anotado a mano.
     }
-  }, [activa, guardarDiasSalud, importarPesajes]);
+  }, [activa, guardarDiasSalud, importarPesajes, importarComidasReloj]);
 
   useEffect(() => {
     sincronizar();

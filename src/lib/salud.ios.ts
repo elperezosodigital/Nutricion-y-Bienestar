@@ -14,7 +14,7 @@ import {
 
 import { aFecha, desdeFecha, sumarDias } from './fechas';
 import type { ApiSalud } from './salud.tipos';
-import type { Entrenamiento, Pesaje, Sueno } from './types';
+import type { Entrada, Entrenamiento, Pesaje, Sueno } from './types';
 
 const LECTURA = [
   'HKQuantityTypeIdentifierStepCount',
@@ -132,6 +132,42 @@ export const salud: ApiSalud = {
       porDia.set(fecha, { fecha, kg: Math.round(p.quantity * 10) / 10, grasaPct: grasaPorDia.get(fecha) ?? null, origen: 'salud' });
     }
     return [...porDia.values()];
+  },
+
+  leerComidasReloj: async desde => {
+    const filtro = { date: { startDate: desdeFecha(desde) } };
+    const leer = (id: (typeof ESCRITURA)[number], unidad: 'kcal' | 'g') =>
+      queryQuantitySamples(id, { limit: 0, ascending: true, unit: unidad, filter: filtro }).catch(() => []);
+    const [energia, proteina, grasa, carbos] = await Promise.all([
+      leer('HKQuantityTypeIdentifierDietaryEnergyConsumed', 'kcal'),
+      leer('HKQuantityTypeIdentifierDietaryProtein', 'g'),
+      leer('HKQuantityTypeIdentifierDietaryFatTotal', 'g'),
+      leer('HKQuantityTypeIdentifierDietaryCarbohydrates', 'g'),
+    ]);
+    const clave = (m: { metadata?: Record<string, unknown> }) => {
+      const v = m.metadata?.NutriDuoReloj;
+      return typeof v === 'string' ? v : null;
+    };
+    const porId = (lista: typeof proteina) => new Map(lista.flatMap(m => (clave(m) ? [[clave(m) as string, m.quantity] as const] : [])));
+    const p = porId(proteina), g = porId(grasa), c = porId(carbos);
+    const comidas: Omit<Entrada, 'id'>[] = [];
+    for (const e of energia) {
+      const id = clave(e);
+      if (!id) continue;
+      const nombre = typeof e.metadata?.NutriDuoNombre === 'string' ? e.metadata.NutriDuoNombre : 'Desde el reloj';
+      comidas.push({
+        fecha: aFecha(e.startDate),
+        hora: e.startDate.getHours(),
+        nombre,
+        gramos: null,
+        kcal: Math.round(e.quantity),
+        proteina: p.get(id) ?? 0,
+        grasa: g.get(id) ?? 0,
+        carbos: c.get(id) ?? 0,
+        origenId: id,
+      });
+    }
+    return comidas;
   },
 
   guardarComida: async (fechaHora, kcal, proteina, grasa, carbos) => {
