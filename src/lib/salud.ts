@@ -6,5 +6,6 @@ export const salud: ApiSalud = {
   pedirPermisos: async () => false,
   leerDia: async () => ({ pasos: null, kcalActivas: null, kcalReposo: null, sueno: null, entrenamientos: [] }),
   leerPesajes: async () => [],
+  leerComidasReloj: async () => [],
   guardarComida: async () => undefined,
 };

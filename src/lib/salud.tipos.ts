@@ -1,4 +1,4 @@
-import type { DiaSalud, Pesaje } from './types';
+import type { DiaSalud, Entrada, Pesaje } from './types';
 
 export interface ApiSalud {
   /** true solo en iPhone/iPad con Apple Salud. */
@@ -10,5 +10,7 @@ export interface ApiSalud {
   /** Pesajes (y % de grasa) desde una fecha; uno por día, el último del día. */
   leerPesajes: (desde: string) => Promise<Pesaje[]>;
   /** Guarda en Salud las calorías y macros de una comida. */
+  /** Comidas agregadas desde el Apple Watch (guardadas en Salud con la clave NutriDuoReloj). */
+  leerComidasReloj: (desde: string) => Promise<Omit<Entrada, 'id'>[]>;
   guardarComida: (fechaHora: Date, kcal: number, proteina: number, grasa: number, carbos: number) => Promise<void>;
 }

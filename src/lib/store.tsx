@@ -21,6 +21,8 @@ export interface Datos {
   medidas: Medida[];
   /** Nota libre por día (AAAA-MM-DD). */
   notas: Record<string, string>;
+  /** Comidas del reloj que se borraron en el iPhone, para no volver a importarlas. */
+  relojBorrados: string[];
 }
 
 /** Secciones del Panel que se pueden ordenar y ocultar. */
@@ -74,6 +76,7 @@ const VACIO: Datos = {
   diasExcluidos: [],
   medidas: [],
   notas: {},
+  relojBorrados: [],
 };
 
 interface Acciones {
@@ -97,6 +100,8 @@ interface Acciones {
   guardarMedida: (m: Medida) => void;
   borrarMedida: (fecha: string) => void;
   guardarNota: (fecha: string, texto: string) => void;
+  /** Agrega comidas del Apple Watch que todavía no estén en el registro. */
+  importarComidasReloj: (e: Omit<Entrada, 'id'>[]) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -132,7 +137,11 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   );
 
   const borrarEntrada = useCallback(
-    (id: string) => setDatos(d => ({ ...d, entradas: d.entradas.filter(e => e.id !== id) })),
+    (id: string) =>
+      setDatos(d => {
+        const origen = d.entradas.find(e => e.id === id)?.origenId;
+        return { ...d, entradas: d.entradas.filter(e => e.id !== id), relojBorrados: origen ? [...d.relojBorrados, origen].slice(-200) : d.relojBorrados };
+      }),
     [],
   );
 
@@ -223,9 +232,19 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [],
   );
 
+  const importarComidasReloj = useCallback(
+    (nuevas: Omit<Entrada, 'id'>[]) =>
+      setDatos(d => {
+        const ya = new Set([...d.entradas.map(e => e.origenId).filter(Boolean), ...d.relojBorrados]);
+        const faltan = nuevas.filter(e => e.origenId && !ya.has(e.origenId));
+        return faltan.length ? { ...d, entradas: [...d.entradas, ...faltan.map(e => ({ ...e, id: nuevoId() }))] } : d;
+      }),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

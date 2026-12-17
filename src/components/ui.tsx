@@ -75,7 +75,8 @@ export function Opcion({ titulo, detalle, activa, alPresionar }: { titulo: strin
 
 export const s = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
-  contenido: { padding: espacio.l, paddingBottom: 120, gap: espacio.m },
+  // En iPad y Mac el contenido no se estira más de 760 px y queda centrado.
+  contenido: { padding: espacio.l, paddingBottom: 120, gap: espacio.m, width: '100%', maxWidth: 760, alignSelf: 'center' },
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radio, padding: espacio.l },
   filaTitulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: espacio.m },
   tituloSeccion: { color: colores.texto, fontSize: 18, fontWeight: '700' },
