@@ -60,7 +60,7 @@ export default function AguaAyuno() {
               <View style={{ width: 14, height: 50, borderRadius: 4, backgroundColor: colores.tarjetaAlta, justifyContent: 'flex-end' }}>
                 <View style={{ height: `${Math.min(100, ((datos.agua[d] ?? 0) / meta) * 100)}%`, borderRadius: 4, backgroundColor: colores.calorias }} />
               </View>
-              <Text style={[s.suave, { fontSize: 11 }]}>{['D', 'L', 'K', 'M', 'J', 'V', 'S'][desdeFecha(d).getDay()]}</Text>
+              <Text style={[s.suave, { fontSize: 11 }]}>{['D', 'L', 'M', 'X', 'J', 'V', 'S'][desdeFecha(d).getDay()]}</Text>
             </View>
           ))}
         </View>

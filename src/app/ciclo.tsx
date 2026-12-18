@@ -94,7 +94,7 @@ export default function Ciclo() {
           <Text style={s.texto} onPress={() => moverMes(1)}>›</Text>
         </View>
         <View style={{ flexDirection: 'row' }}>
-          {['D', 'L', 'K', 'M', 'J', 'V', 'S'].map(x => (
+          {['D', 'L', 'M', 'X', 'J', 'V', 'S'].map(x => (
             <Text key={x} style={[s.suave, { flex: 1, textAlign: 'center' }]}>{x}</Text>
           ))}
         </View>
