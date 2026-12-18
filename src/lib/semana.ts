@@ -88,11 +88,12 @@ export function resumenSemana(d: Datos, hasta: string, desdeFijo?: string): Sema
   else if (s.entrenos && s.entrenos < s.entrenosAntes) pendientes.push(`Entrenaste ${veces(s.entrenos)}, ${s.entrenosAntes - s.entrenos} menos que la semana pasada.`);
   else if (!s.entrenos) pendientes.push('No hubo entrenos esta semana.');
   if (s.volumenAntes && s.volumenKg > s.volumenAntes * 1.05) logros.push(`Levantaste ${fmt(s.volumenKg - s.volumenAntes)} kg más de volumen.`);
-  if (s.diasMoverCerrado >= 5) logros.push(`Cerraste el anillo de Moverse ${s.diasMoverCerrado} de 7 días.`);
-  else if (d.ajustes.saludActiva) pendientes.push(`El anillo de Moverse se cerró ${s.diasMoverCerrado} de 7 días.`);
+  const n = dias.length;
+  if (s.diasMoverCerrado >= Math.ceil(n * 0.7)) logros.push(`Cerraste el anillo de Moverse ${s.diasMoverCerrado} de ${n} días.`);
+  else if (d.ajustes.saludActiva) pendientes.push(`El anillo de Moverse se cerró ${s.diasMoverCerrado} de ${n} días.`);
   const reg = actual.diasRegistrados;
-  if (reg >= 6) logros.push(`Registraste la comida ${reg} de 7 días.`);
-  else pendientes.push(`Registraste la comida ${reg} de 7 días; con 6 o más la meta se ajusta mejor.`);
+  if (reg >= n - 1 && reg > 0) logros.push(`Registraste la comida ${reg} de ${n} días.`);
+  else pendientes.push(`Registraste la comida ${reg} de ${n} días; registrar casi todos los días ajusta mejor la meta.`);
   if (reg) {
     if (s.diasProteina >= Math.ceil(reg * 0.7)) logros.push(`Llegaste a la proteína ${s.diasProteina} de ${reg} días.`);
     else pendientes.push(`La proteína quedó corta ${reg - s.diasProteina} de ${reg} días.`);
