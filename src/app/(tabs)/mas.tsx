@@ -59,6 +59,8 @@ export default function Mas() {
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
         <Fila icono="barbell-outline" texto="Ejercicio y gym" alPresionar={() => router.push('/ejercicio')} />
+        <Fila icono="water-outline" texto="Agua y ayuno" alPresionar={() => router.push('/agua')} />
+        <Fila icono="calendar-outline" texto="Plan de comidas y lista de compras" alPresionar={() => router.push('/plan-semanal')} />
         <Fila icono="trending-up-outline" texto="Progreso" alPresionar={() => router.push('/progreso')} />
         <Fila icono="pulse-outline" texto="Actividad y anillos" alPresionar={() => router.push('/actividad')} />
         <Fila icono="chatbubbles-outline" texto="Entrenador con IA" alPresionar={() => router.push('/entrenador')} />

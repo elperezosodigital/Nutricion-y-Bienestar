@@ -70,6 +70,7 @@ export const SECCIONES_PANEL = {
   anillos: 'Anillos de actividad',
   recuperacion: 'Recuperación',
   ciclo: 'Ciclo menstrual',
+  agua: 'Agua y ayuno',
 } as const;
 export type SeccionPanel = keyof typeof SECCIONES_PANEL;
 

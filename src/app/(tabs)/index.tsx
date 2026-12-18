@@ -18,6 +18,7 @@ import { colores } from '../../lib/theme';
 import { peso1, unidadSecundaria } from '../../lib/unidades';
 import { PreguntaCompartir } from '../../components/preguntaCompartir';
 import { estadoCiclo, NOMBRE_FASE } from '../../lib/ciclo';
+import { duracionAyuno } from '../../lib/ayuno';
 
 const INICIAL_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
@@ -54,6 +55,23 @@ export default function Panel() {
   const ciclo = datos.perfil.sexo === 'mujer' && datos.ajustes.ciclo.activo ? estadoCiclo(datos.ciclo, datos.ajustes.ciclo, fecha) : null;
 
   const secciones: Record<SeccionPanel, ReactNode> = {
+    agua: (
+      <Pressable onPress={() => router.push('/agua')}>
+        <Text style={s.tituloSeccion}>Agua y ayuno</Text>
+        <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={s.texto}>💧 {miles(datos.agua[fecha] ?? 0)} / {miles(datos.ajustes.metaAguaMl)} ml</Text>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: colores.tarjetaAlta }}>
+              <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, ((datos.agua[fecha] ?? 0) / datos.ajustes.metaAguaMl) * 100)}%`, backgroundColor: colores.calorias }} />
+            </View>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={s.texto}>{datos.ayuno.inicio ? `⏱ ${duracionAyuno(datos.ayuno.inicio).horas} h ${String(duracionAyuno(datos.ayuno.inicio).minutos).padStart(2, '0')}` : 'Sin ayuno'}</Text>
+            <Text style={s.suave}>{datos.ayuno.inicio ? `meta ${datos.ayuno.metaHoras} h` : 'Tocá para empezar'}</Text>
+          </View>
+        </Tarjeta>
+      </Pressable>
+    ),
     ciclo: ciclo ? (
       <Pressable onPress={() => router.push('/ciclo')}>
         <Text style={s.tituloSeccion}>Ciclo</Text>

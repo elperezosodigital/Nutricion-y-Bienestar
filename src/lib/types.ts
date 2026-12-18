@@ -309,6 +309,8 @@ export interface PlanSemanal {
   comprado: string[];
   /** Porcentaje de la porción de la pareja respecto de la mía (100 = igual). */
   proporcionPareja: number;
+  /** Id en la nube de quien armó el plan (para saber de quién es cada porción). */
+  autor?: string;
 }
 
 // ── Recuperación ─────────────────────────────────────────────
