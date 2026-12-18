@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
+import { Anillos } from '../components/graficas';
 import { Boton, Pastilla, s, Tarjeta, TituloSeccion } from '../components/ui';
 import { estadisticas, resumenesDiarios, type EstadisticasPeriodo, type ResumenDia } from '../lib/estadisticas';
-import { hoy, sumarDias } from '../lib/fechas';
+import { desdeFecha, hoy, sumarDias } from '../lib/fechas';
 import { horasMin, miles } from '../lib/formato';
 import { guardarMiPerfil, perfilPareja, resumenesDe, sesionActual, type PerfilNube } from '../lib/nube';
 import { useDatos } from '../lib/store';
@@ -17,6 +18,17 @@ const RANGOS = [
   ['3M', 90],
 ] as const;
 
+const INICIALES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+const cerroMoverR = (x?: ResumenDia) => !!x && x.mover != null && !!x.moverMeta && x.mover >= x.moverMeta;
+const avancesDe = (x?: ResumenDia): [number, number, number] => {
+  const r = (v: number | null | undefined, m: number | null | undefined) => (v != null && m ? v / m : 0);
+  return [r(x?.mover, x?.moverMeta), r(x?.ejercicioMin, x?.ejercicioMeta), r(x?.dePie, x?.dePieMeta)];
+};
+const promedioDe = (v: (number | null)[]) => {
+  const n = v.filter((x): x is number => x != null);
+  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null;
+};
+
 const COLOR_YO = colores.calorias;
 const COLOR_PAREJA = colores.grasa;
 
@@ -25,7 +37,7 @@ function completar(dias: ResumenDia[], desde: string, hasta: string): ResumenDia
   const porFecha = new Map(dias.map(d => [d.fecha, d]));
   const lista: ResumenDia[] = [];
   for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
-    lista.push(porFecha.get(f) ?? { fecha: f, kcal: null, proteina: null, grasa: null, carbos: null, pesoTendencia: null, pasos: null, suenoMin: null, kcalActivas: null });
+    lista.push(porFecha.get(f) ?? { fecha: f, kcal: null, proteina: null, grasa: null, carbos: null, pesoTendencia: null, pasos: null, suenoMin: null, kcalActivas: null, mover: null, moverMeta: null, ejercicioMin: null, ejercicioMeta: null, dePie: null, dePieMeta: null, entrenos: null, recuperacion: null });
   }
   return lista;
 }
@@ -107,6 +119,18 @@ export default function Pareja() {
   const kg = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)} kg`;
   const nombreYo = datos.perfil.nombre || 'Yo';
   const nombrePareja = pareja?.nombre || 'Pareja';
+  // Reto: lunes de esta semana a domingo.
+  const lunes = sumarDias(hoy(), -((desdeFecha(hoy()).getDay() + 6) % 7));
+  const semanaReto = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
+  const juntos = (f: string) => cerroMoverR(mios.find(x => x.fecha === f)) && cerroMoverR(suyos.find(x => x.fecha === f));
+  const diasJuntos = semanaReto.filter(f => f <= hoy() && juntos(f)).length;
+  let rachaJuntos = 0;
+  for (let f = juntos(hoy()) ? hoy() : sumarDias(hoy(), -1); f >= desde && juntos(f); f = sumarDias(f, -1)) rachaJuntos++;
+  const puntos = (l: ResumenDia[]) => {
+    const dias7 = l.filter(x => x.fecha >= lunes && x.moverMeta);
+    return dias7.length ? Math.round(dias7.reduce((t, x) => t + (x.mover ?? 0) / (x.moverMeta as number), 0) / dias7.length * 100) : 0;
+  };
+  const puntosYo = puntos(mios), puntosElla = puntos(suyos);
 
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
@@ -130,6 +154,55 @@ export default function Pareja() {
         <Fila nombre="Pasos al día" a={a.pasos} b={b.pasos} formato={miles} />
         <Fila nombre="Calorías activas" a={a.kcalActivas} b={b.kcalActivas} formato={miles} />
         <Fila nombre="Sueño" a={a.suenoMin} b={b.suenoMin} formato={horasMin} />
+        <Fila nombre="Días con Moverse cerrado" a={mios.filter(cerroMoverR).length} b={suyos.filter(cerroMoverR).length} formato={n => `${n}/${dias}`} />
+        <Fila nombre="Entrenamientos" a={mios.reduce((t, x) => t + (x.entrenos ?? 0), 0)} b={suyos.reduce((t, x) => t + (x.entrenos ?? 0), 0)} formato={n => `${n}`} />
+        <Fila nombre="Recuperación promedio" a={promedioDe(mios.map(x => x.recuperacion))} b={promedioDe(suyos.map(x => x.recuperacion))} formato={n => `${Math.round(n)}`} />
+      </Tarjeta>
+
+      <TituloSeccion texto="Hoy" />
+      <Tarjeta estilo={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+        {[
+          [nombreYo, mios[mios.length - 1], COLOR_YO],
+          [nombrePareja, suyos[suyos.length - 1], COLOR_PAREJA],
+        ].map(([n, r, c]) => {
+          const x = r as ResumenDia | undefined;
+          return (
+            <View key={n as string} style={{ alignItems: 'center', gap: 6 }}>
+              <Anillos avances={avancesDe(x)} tam={96} />
+              <Text style={{ color: c as string, fontWeight: '700' }}>{n as string}</Text>
+              <Text style={s.suave}>
+                {x?.mover ?? '—'} kcal · {x?.ejercicioMin ?? '—'} min · {x?.dePie ?? '—'} h
+              </Text>
+              {x?.recuperacion != null ? <Text style={s.suave}>Recuperación {x.recuperacion}</Text> : null}
+            </View>
+          );
+        })}
+      </Tarjeta>
+
+      <TituloSeccion texto="Reto de la semana" />
+      <Tarjeta estilo={{ gap: 8 }}>
+        <Text style={s.texto}>Cerrar los dos el anillo Moverse todos los días, de lunes a domingo.</Text>
+        <View style={[s.fila, { justifyContent: 'space-between' }]}>
+          {semanaReto.map(f => {
+            const yo = mios.find(x => x.fecha === f), ella = suyos.find(x => x.fecha === f);
+            const ambos = cerroMoverR(yo) && cerroMoverR(ella);
+            const futuro = f > hoy();
+            return (
+              <View key={f} style={{ alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: ambos ? colores.carbos : colores.tarjetaAlta, alignItems: 'center', justifyContent: 'center', opacity: futuro ? 0.4 : 1 }}>
+                  <Text style={{ color: ambos ? '#121212' : colores.textoSuave, fontWeight: '700' }}>{ambos ? '✓' : cerroMoverR(yo) || cerroMoverR(ella) ? '½' : ''}</Text>
+                </View>
+                <Text style={s.suave}>{INICIALES[desdeFecha(f).getDay()]}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={s.suave}>
+          {diasJuntos} de {semanaReto.filter(f => f <= hoy()).length} días juntos · racha en pareja: {rachaJuntos} {rachaJuntos === 1 ? 'día' : 'días'}
+        </Text>
+        <Text style={[s.texto, { fontWeight: '600' }]}>
+          {puntosYo === puntosElla ? 'Van empatados esta semana.' : `Esta semana va ganando ${puntosYo > puntosElla ? nombreYo : nombrePareja} (${Math.max(puntosYo, puntosElla)} % contra ${Math.min(puntosYo, puntosElla)} % de Moverse).`}
+        </Text>
       </Tarjeta>
 
       <TituloSeccion texto="Tendencia de peso" />

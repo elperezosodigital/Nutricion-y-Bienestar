@@ -103,3 +103,4 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 - **Corazón y recuperación**: puntaje diario 0-100 con el sueño de anoche y la variabilidad y el pulso en reposo comparados con tus últimos 60 días.
 - **Medallas** propias de actividad, gym, nutrición y cuerpo.
 - La primera vez se leen 370 días de Salud para las tendencias; después, los últimos 14.
+- **Pareja**: además de la tabla, los anillos de hoy de los dos, el reto semanal (cerrar Moverse juntos cada día), la racha en pareja y quién va ganando. Para la nube nueva hay que volver a ejecutar `supabase/esquema.sql` (agrega columnas sin borrar datos).

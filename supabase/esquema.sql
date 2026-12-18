@@ -25,6 +25,16 @@ create table if not exists public.resumen_diario (
   primary key (usuario_id, fecha)
 );
 
+-- Anillos, entrenos y recuperación (se agregan sin borrar lo que ya existe).
+alter table public.resumen_diario add column if not exists mover integer;
+alter table public.resumen_diario add column if not exists mover_meta integer;
+alter table public.resumen_diario add column if not exists ejercicio_min integer;
+alter table public.resumen_diario add column if not exists ejercicio_meta integer;
+alter table public.resumen_diario add column if not exists de_pie integer;
+alter table public.resumen_diario add column if not exists de_pie_meta integer;
+alter table public.resumen_diario add column if not exists entrenos integer;
+alter table public.resumen_diario add column if not exists recuperacion integer;
+
 alter table public.perfiles enable row level security;
 alter table public.resumen_diario enable row level security;
 

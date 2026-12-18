@@ -1,6 +1,8 @@
 import { pesoTendencia, sumar } from './calculos';
 import { sumarDias } from './fechas';
 import { gastoEn } from './resumen';
+import { recuperacion } from './recuperacion';
+import { historialCompleto } from './resumenEjercicio';
 import type { Datos } from './store';
 
 /** Resumen de un día, el mismo que se comparte con la pareja en la nube. */
@@ -14,13 +16,27 @@ export interface ResumenDia {
   pasos: number | null;
   suenoMin: number | null;
   kcalActivas: number | null;
+  /** Anillos del día y sus metas. */
+  mover: number | null;
+  moverMeta: number | null;
+  ejercicioMin: number | null;
+  ejercicioMeta: number | null;
+  dePie: number | null;
+  dePieMeta: number | null;
+  /** Entrenamientos del día (gym + reloj). */
+  entrenos: number | null;
+  /** Puntaje de recuperación 0-100. */
+  recuperacion: number | null;
 }
 
 export function resumenesDiarios(d: Datos, desde: string, hasta: string): ResumenDia[] {
   const fuera = new Set(d.diasExcluidos);
   const tendencia = new Map(pesoTendencia(d.pesajes).map(t => [t.fecha, t.kg]));
   const lista: ResumenDia[] = [];
+  const historial = historialCompleto(d);
   for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
+    const fit = d.fitness[f];
+    const ent = historial.filter(x => x.fecha === f).length;
     const delDia = d.entradas.filter(e => e.fecha === f);
     const t = delDia.length && !fuera.has(f) ? sumar(delDia) : null;
     const s = d.salud[f];
@@ -31,9 +47,17 @@ export function resumenesDiarios(d: Datos, desde: string, hasta: string): Resume
       grasa: t ? Math.round(t.grasa) : null,
       carbos: t ? Math.round(t.carbos) : null,
       pesoTendencia: tendencia.has(f) ? Math.round((tendencia.get(f) as number) * 10) / 10 : null,
-      pasos: s?.pasos ?? null,
+      pasos: fit?.pasos ?? s?.pasos ?? null,
       suenoMin: s?.sueno?.total || null,
-      kcalActivas: s?.kcalActivas ?? null,
+      kcalActivas: s?.kcalActivas ?? fit?.mover ?? null,
+      mover: fit?.mover ?? null,
+      moverMeta: fit?.moverMeta ?? null,
+      ejercicioMin: fit?.ejercicio ?? null,
+      ejercicioMeta: fit?.ejercicioMeta ?? null,
+      dePie: fit?.dePie ?? null,
+      dePieMeta: fit?.dePieMeta ?? null,
+      entrenos: ent || null,
+      recuperacion: recuperacion(d, f)?.puntaje ?? null,
     });
   }
   return lista;
