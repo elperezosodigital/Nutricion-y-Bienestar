@@ -1,0 +1,49 @@
+import { router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
+
+import { activarRevisionPareja, pedirPermisoAvisos, reprogramarAvisos, revisarAnillosPareja } from './notificaciones';
+import { useDatos } from './store';
+
+/** Mantiene programadas las notificaciones y abre la pantalla correcta al tocar una. */
+export function useAvisos() {
+  const { listo, datos, guardarAjustes } = useDatos();
+  const datosRef = useRef(datos);
+  datosRef.current = datos;
+  const { avisos, avisosPedidos, diaCheckin } = datos.ajustes;
+
+  // La primera vez que se abre con un perfil hecho, se pide el permiso.
+  useEffect(() => {
+    if (!listo || avisosPedidos || Platform.OS === 'web' || !datos.perfil.nombre) return;
+    pedirPermisoAvisos().finally(() => guardarAjustes({ avisosPedidos: true }));
+  }, [listo, avisosPedidos, datos.perfil.nombre, guardarAjustes]);
+
+  // Reprogramar cuando cambian comidas, pesajes o ajustes (agrupado para no hacerlo en cada tecla).
+  useEffect(() => {
+    if (!listo || Platform.OS === 'web') return;
+    const t = setTimeout(() => reprogramarAvisos(datosRef.current).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [listo, datos.entradas.length, datos.pesajes.length, avisos, diaCheckin, avisosPedidos]);
+
+  useEffect(() => {
+    if (!listo || Platform.OS === 'web') return;
+    activarRevisionPareja(avisos.pareja).catch(() => {});
+    if (!avisos.pareja) return;
+    revisarAnillosPareja().catch(() => {});
+    const sub = AppState.addEventListener('change', e => e === 'active' && revisarAnillosPareja().catch(() => {}));
+    return () => sub.remove();
+  }, [listo, avisos.pareja]);
+
+  // Tocar una notificación abre su pantalla.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const abrir = (r: Notifications.NotificationResponse | null) => {
+      const ruta = r?.notification.request.content.data?.ruta;
+      if (typeof ruta === 'string') router.push(ruta as never);
+    };
+    setTimeout(() => Notifications.getLastNotificationResponseAsync().then(abrir).catch(() => {}), 600);
+    const sub = Notifications.addNotificationResponseReceivedListener(abrir);
+    return () => sub.remove();
+  }, []);
+}

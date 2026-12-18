@@ -3,12 +3,14 @@ import { StatusBar } from 'expo-status-bar';
 
 import { useSincronizarNube } from '../lib/sincronizarNube';
 import { useSincronizarSalud } from '../lib/sincronizarSalud';
+import { useAvisos } from '../lib/usarAvisos';
 import { ProveedorDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
 function SincronizarSalud() {
   useSincronizarSalud();
   useSincronizarNube();
+  useAvisos();
   return null;
 }
 
@@ -56,6 +58,7 @@ export default function Raiz() {
         <Stack.Screen name="medallas" options={{ title: 'Medallas' }} />
         <Stack.Screen name="vitales" options={{ title: 'Corazón y recuperación' }} />
         <Stack.Screen name="linea-tiempo" options={{ title: 'Antes y después' }} />
+        <Stack.Screen name="notificaciones" options={{ title: 'Notificaciones' }} />
         <Stack.Screen name="preparar" options={{ title: 'Preparar rutina' }} />
         <Stack.Screen name="entrenador" options={{ title: 'Entrenador' }} />
         <Stack.Screen name="resumen-semanal" options={{ title: 'Resumen de la semana' }} />
