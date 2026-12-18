@@ -62,7 +62,8 @@
         }
       ],
       "expo-sharing",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-background-task"
     ]
   }
 }

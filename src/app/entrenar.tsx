@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, Vibration, View } from '
 
 import { Boton, s, Tarjeta } from '../components/ui';
 import { buscarEjercicio, cerrarSesion, recordsDeSesion, textoSerie, ultimaVez } from '../lib/ejercicios';
+import { avisarFinDescanso } from '../lib/notificaciones';
 import { salud } from '../lib/salud';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
@@ -143,6 +144,13 @@ export default function Entrenar() {
       cambiarSesionActiva(x => ({ ...x, finDescanso: null }));
     }
   }, [restante, ses?.finDescanso, cambiarSesionActiva]);
+
+  // Aviso con la app cerrada o el teléfono bloqueado.
+  const siguiente = ses?.ejercicios.find(e => e.series.some(x => !x.hecha));
+  const nombreSiguiente = siguiente ? buscarEjercicio(siguiente.ejercicioId, datos.misEjercicios).nombre : 'tu próxima serie';
+  useEffect(() => {
+    avisarFinDescanso(ses?.finDescanso ?? null, nombreSiguiente, datos.ajustes.avisos.descanso).catch(() => {});
+  }, [ses?.finDescanso, nombreSiguiente, datos.ajustes.avisos.descanso]);
 
   if (!ses) {
     return (

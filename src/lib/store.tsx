@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { nuevoId } from './fechas';
 import type { Consejos } from './ia';
+import { AVISOS_INICIALES, type AjustesAvisos } from './avisosTipos';
 import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, PerfilGym, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
@@ -70,6 +71,10 @@ export interface Ajustes {
   gymActual: string;
   /** Versión de la lista de permisos de Salud que ya se pidió. */
   permisosSalud?: number;
+  /** Notificaciones: cuáles y a qué hora. */
+  avisos: AjustesAvisos;
+  /** Ya se pidió el permiso de notificaciones una vez. */
+  avisosPedidos: boolean;
   /** Últimos consejos del entrenador con IA. */
   ultimoConsejo: (Consejos & { fecha: string }) | null;
 }
@@ -105,6 +110,8 @@ const VACIO: Datos = {
       { id: 'viaje', nombre: 'Viajando', equipos: ['mancuernas', 'pesoCorporal', 'banda', 'cardio'], sinMaquinas: [], viaje: true },
     ],
     gymActual: 'mi-gym',
+    avisos: AVISOS_INICIALES,
+    avisosPedidos: false,
     ultimoConsejo: null,
   },
   checkins: [],

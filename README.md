@@ -126,3 +126,11 @@ Cada lugar recuerda sus máquinas para la próxima vez.
 - **Entrenador** (Más › Entrenador con IA): recuperación de hoy, la rutina que toca con los pesos sugeridos y consejos de la IA.
   La app manda al Worker (`/entrenador`) solo los números de la semana, sin nombre ni fotos.
   Después de actualizar `worker/src/index.ts` hay que volver a publicar el Worker: `cd worker && npx wrangler deploy`.
+
+## Notificaciones
+
+Más › Notificaciones. Todas son locales (no hace falta servidor de push):
+- Fin del descanso entre series, con el teléfono bloqueado.
+- Recordatorios de comidas (solo si esa comida no está anotada) y de pesarse (solo si ese día no hay pesaje).
+- Resumen del domingo (6 p. m.) y check-in semanal (9 a. m. del día elegido).
+- Cuando la pareja cierra Moverse o los tres anillos: una tarea en segundo plano (expo-background-task) revisa Supabase; iOS decide cada cuánto corre.
