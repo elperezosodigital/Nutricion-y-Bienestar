@@ -121,3 +121,77 @@ export interface Macros {
   grasa: number;
   carbos: number;
 }
+
+// ── Ejercicio y gym ──────────────────────────────────────────
+
+export type GrupoMuscular = 'pecho' | 'espalda' | 'hombros' | 'biceps' | 'triceps' | 'piernas' | 'gluteos' | 'abdomen' | 'cardio' | 'cuerpo';
+export type Equipo = 'barra' | 'mancuernas' | 'maquina' | 'polea' | 'pesoCorporal' | 'kettlebell' | 'banda' | 'cardio';
+
+export interface Ejercicio {
+  id: string;
+  nombre: string;
+  grupo: GrupoMuscular;
+  equipo: Equipo;
+  propio?: boolean;
+}
+
+/** Un ejercicio dentro de una rutina, con lo que se planea hacer. */
+export interface EjercicioRutina {
+  ejercicioId: string;
+  series: number;
+  repsMin: number;
+  repsMax: number;
+  /** Descanso entre series, en segundos. */
+  descansoSeg: number;
+}
+
+export interface Rutina {
+  id: string;
+  nombre: string;
+  ejercicios: EjercicioRutina[];
+  nota?: string;
+}
+
+export interface SerieHecha {
+  kg: number;
+  reps: number;
+  hecha: boolean;
+}
+
+export interface EjercicioSesion {
+  ejercicioId: string;
+  descansoSeg: number;
+  series: SerieHecha[];
+}
+
+/** Un entrenamiento de gym anotado en la app. */
+export interface Sesion {
+  id: string;
+  fecha: string; // AAAA-MM-DD
+  inicio: string; // ISO
+  fin: string | null; // ISO; null mientras está en curso
+  nombre: string;
+  rutinaId: string | null;
+  ejercicios: EjercicioSesion[];
+  nota?: string;
+  /** Hora (ms) en que termina el descanso en curso. */
+  finDescanso?: number | null;
+}
+
+/** Entrenamiento copiado de la app Fitness / Apple Watch (vía Apple Salud). */
+export interface EntrenoReloj {
+  id: string; // uuid de Salud
+  fecha: string; // AAAA-MM-DD
+  tipo: string;
+  inicio: string; // ISO
+  fin: string; // ISO
+  minutos: number;
+  kcal: number | null;
+  distanciaKm: number | null;
+  fcPromedio: number | null;
+  fcMaxima: number | null;
+  /** App o reloj que lo registró. */
+  fuente: string;
+  /** true cuando lo guardó esta misma app al terminar una sesión de gym. */
+  deNutriDuo?: boolean;
+}

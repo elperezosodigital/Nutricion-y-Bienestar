@@ -86,3 +86,12 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 2. En SQL Editor, pegar y ejecutar `supabase/esquema.sql`.
 3. En Authentication › Email Templates › Magic Link, poner el código en el correo: `Tu código de NutriDúo es {{ .Token }}`.
 4. En `.env` poner `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY` (la clave pública *publishable/anon*, nunca la *secret/service_role*).
+
+## Ejercicio y gym
+
+- **Ejercicio** (Panel › Ejercicio, o Más › Ejercicio y gym): resumen de los últimos 7 días (gym + Apple Watch), rutinas e historial.
+- **Rutinas**: ejercicios con series, rango de repeticiones y descanso. Al empezar, cada serie se llena con lo que levantaste la vez anterior.
+- **Entrenar**: kg y repeticiones por serie, ✓ para marcarla y cronómetro de descanso con vibración. Al terminar avisa si hiciste un récord (1RM estimado, fórmula de Epley).
+- **Ejercicios y récords**: biblioteca de unos 80 ejercicios en español por grupo muscular, ejercicios propios, y por ejercicio su 1RM, peso máximo, volumen y gráficas.
+- **Apple Watch / Fitness**: con Apple Salud activo, la app copia los entrenamientos (tipo, minutos, calorías activas, distancia y pulso promedio y máximo) y los guarda en el teléfono: la primera vez los últimos 180 días y después los nuevos. Si un entreno del reloj coincide en horario con una sesión de gym, se muestran juntos.
+- Opcional (Más › Apple Salud): guardar cada sesión de gym en Salud como entrenamiento de pesas.
