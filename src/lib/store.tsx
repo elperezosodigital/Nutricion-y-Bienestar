@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Checkin, DiaSalud, Entrada, Medida, Perfil, Pesaje } from './types';
+import type { Alimento, Checkin, DiaSalud, Ejercicio, EjercicioSesion, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -23,6 +23,15 @@ export interface Datos {
   notas: Record<string, string>;
   /** Comidas del reloj que se borraron en el iPhone, para no volver a importarlas. */
   relojBorrados: string[];
+  /** Ejercicios creados por el usuario (los de la biblioteca base están en ejercicios.ts). */
+  misEjercicios: Ejercicio[];
+  rutinas: Rutina[];
+  /** Entrenamientos de gym terminados. */
+  sesiones: Sesion[];
+  /** Entrenamiento de gym en curso, si hay uno. */
+  sesionActiva: Sesion | null;
+  /** Entrenamientos copiados de Fitness / Apple Watch. */
+  entrenosReloj: EntrenoReloj[];
 }
 
 /** Secciones del Panel que se pueden ordenar y ocultar. */
@@ -33,6 +42,7 @@ export const SECCIONES_PANEL = {
   semana: 'Calorías de la semana',
   habitos: 'Hábitos',
   medidas: 'Medidas',
+  ejercicio: 'Ejercicio',
 } as const;
 export type SeccionPanel = keyof typeof SECCIONES_PANEL;
 
@@ -45,6 +55,8 @@ export interface Ajustes {
   diaCheckin: number;
   /** Orden y visibilidad de las secciones del Panel. */
   panel: { clave: SeccionPanel; visible: boolean }[];
+  /** Guardar en Salud cada sesión de gym como entrenamiento de pesas. */
+  guardarEntrenosEnSalud: boolean;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -71,12 +83,18 @@ const VACIO: Datos = {
     escribirComidas: false,
     diaCheckin: 1,
     panel: (Object.keys(SECCIONES_PANEL) as SeccionPanel[]).map(clave => ({ clave, visible: true })),
+    guardarEntrenosEnSalud: false,
   },
   checkins: [],
   diasExcluidos: [],
   medidas: [],
   notas: {},
   relojBorrados: [],
+  misEjercicios: [],
+  rutinas: [],
+  sesiones: [],
+  sesionActiva: null,
+  entrenosReloj: [],
 };
 
 interface Acciones {
@@ -102,6 +120,20 @@ interface Acciones {
   guardarNota: (fecha: string, texto: string) => void;
   /** Agrega comidas del Apple Watch que todavía no estén en el registro. */
   importarComidasReloj: (e: Omit<Entrada, 'id'>[]) => void;
+  guardarEjercicio: (e: Omit<Ejercicio, 'id' | 'propio'>) => Ejercicio;
+  /** Crea o reemplaza una rutina. */
+  guardarRutina: (r: Rutina) => void;
+  borrarRutina: (id: string) => void;
+  /** Empieza un entrenamiento, vacío o desde una rutina. */
+  empezarSesion: (rutina: Rutina | null, anterior: (ejercicioId: string) => EjercicioSesion | null) => void;
+  cambiarSesionActiva: (cambio: (s: Sesion) => Sesion) => void;
+  /** Guarda la sesión (ya cerrada con cerrarSesion) y deja de estar en curso. */
+  terminarSesion: (terminada: Sesion) => void;
+  descartarSesion: () => void;
+  guardarSesion: (s: Sesion) => void;
+  borrarSesion: (id: string) => void;
+  /** Agrega o actualiza entrenamientos de Fitness por su id de Salud. */
+  importarEntrenosReloj: (lista: EntrenoReloj[]) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -242,9 +274,67 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [],
   );
 
+  const guardarEjercicio = useCallback((e: Omit<Ejercicio, 'id' | 'propio'>) => {
+    const nuevo: Ejercicio = { ...e, id: `propio-${nuevoId()}`, propio: true };
+    setDatos(d => ({ ...d, misEjercicios: [...d.misEjercicios, nuevo] }));
+    return nuevo;
+  }, []);
+
+  const guardarRutina = useCallback(
+    (r: Rutina) => setDatos(d => ({ ...d, rutinas: d.rutinas.some(x => x.id === r.id) ? d.rutinas.map(x => (x.id === r.id ? r : x)) : [...d.rutinas, r] })),
+    [],
+  );
+
+  const borrarRutina = useCallback((id: string) => setDatos(d => ({ ...d, rutinas: d.rutinas.filter(x => x.id !== id) })), []);
+
+  const empezarSesion = useCallback((rutina: Rutina | null, anterior: (ejercicioId: string) => EjercicioSesion | null) => {
+    const ahora = new Date();
+    const fecha = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+    const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => {
+      const previo = anterior(er.ejercicioId)?.series.filter(x => x.hecha) ?? [];
+      return {
+        ejercicioId: er.ejercicioId,
+        descansoSeg: er.descansoSeg,
+        series: Array.from({ length: er.series }, (_, i) => ({ kg: previo[i]?.kg ?? previo[previo.length - 1]?.kg ?? 0, reps: previo[i]?.reps ?? er.repsMax, hecha: false })),
+      };
+    });
+    const nueva: Sesion = { id: nuevoId(), fecha, inicio: ahora.toISOString(), fin: null, nombre: rutina?.nombre ?? 'Entrenamiento libre', rutinaId: rutina?.id ?? null, ejercicios, finDescanso: null };
+    setDatos(d => ({ ...d, sesionActiva: nueva }));
+  }, []);
+
+  const cambiarSesionActiva = useCallback(
+    (cambio: (s: Sesion) => Sesion) => setDatos(d => (d.sesionActiva ? { ...d, sesionActiva: cambio(d.sesionActiva) } : d)),
+    [],
+  );
+
+  const terminarSesion = useCallback(
+    (terminada: Sesion) => setDatos(d => ({ ...d, sesionActiva: null, sesiones: [...d.sesiones.filter(x => x.id !== terminada.id), terminada] })),
+    [],
+  );
+
+  const descartarSesion = useCallback(() => setDatos(d => ({ ...d, sesionActiva: null })), []);
+
+  const guardarSesion = useCallback(
+    (ses: Sesion) => setDatos(d => ({ ...d, sesiones: d.sesiones.map(x => (x.id === ses.id ? ses : x)) })),
+    [],
+  );
+
+  const borrarSesion = useCallback((id: string) => setDatos(d => ({ ...d, sesiones: d.sesiones.filter(x => x.id !== id) })), []);
+
+  const importarEntrenosReloj = useCallback(
+    (lista: EntrenoReloj[]) =>
+      setDatos(d => {
+        if (!lista.length) return d;
+        const porId = new Map(d.entrenosReloj.map(x => [x.id, x]));
+        for (const x of lista) porId.set(x.id, x);
+        return { ...d, entrenosReloj: [...porId.values()].sort((a, b) => a.inicio.localeCompare(b.inicio)) };
+      }),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

@@ -1,4 +1,4 @@
-import type { DiaSalud, Entrada, Pesaje } from './types';
+import type { DiaSalud, Entrada, EntrenoReloj, Pesaje } from './types';
 
 export interface ApiSalud {
   /** true solo en iPhone/iPad con Apple Salud. */
@@ -12,5 +12,9 @@ export interface ApiSalud {
   /** Guarda en Salud las calorías y macros de una comida. */
   /** Comidas agregadas desde el Apple Watch (guardadas en Salud con la clave NutriDuoReloj). */
   leerComidasReloj: (desde: string) => Promise<Omit<Entrada, 'id'>[]>;
+  /** Entrenamientos de Fitness / Apple Watch desde una fecha, con calorías, distancia y pulso. */
+  leerEntrenosReloj: (desde: string) => Promise<EntrenoReloj[]>;
+  /** Guarda en Salud una sesión de gym como entrenamiento de pesas. */
+  guardarEntrenoGym: (inicio: Date, fin: Date, sesionId: string) => Promise<void>;
   guardarComida: (fechaHora: Date, kcal: number, proteina: number, grasa: number, carbos: number) => Promise<void>;
 }

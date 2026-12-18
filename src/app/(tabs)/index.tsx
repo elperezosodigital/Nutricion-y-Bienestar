@@ -8,6 +8,7 @@ import { Encabezado, Pastilla, s, Tarjeta, TituloSeccion } from '../../component
 import { pesoTendencia } from '../../lib/calculos';
 import { desdeFecha, hoy, sumarDias } from '../../lib/fechas';
 import { calcularResumen, checkinPendiente, totalDelDia } from '../../lib/resumen';
+import { semanaEjercicio } from '../../lib/resumenEjercicio';
 import { type SeccionPanel, useDatos } from '../../lib/store';
 import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
@@ -38,6 +39,7 @@ export default function Panel() {
     .slice(-10)
     .map(m => m.cintura as number);
   const ultimaMedida = datos.medidas[datos.medidas.length - 1];
+  const semanaEj = semanaEjercicio(datos, fecha);
 
   const secciones: Record<SeccionPanel, ReactNode> = {
     nutricion: (
@@ -174,6 +176,33 @@ export default function Panel() {
             <Text style={s.texto}>Cintura</Text>
             <MiniLinea valores={cintura} color={colores.proteina} ancho={300} alto={36} puntos />
             <Text style={s.suave}>{ultimaMedida ? `Última: ${ultimaMedida.cintura ?? '—'} cm · ${ultimaMedida.fotos?.length ?? 0} fotos` : 'Anotá tus medidas y fotos de progreso.'}</Text>
+          </Tarjeta>
+        </Pressable>
+      </>
+    ),
+    ejercicio: (
+      <>
+        <TituloSeccion texto="Ejercicio" accion="Ver" alPresionar={() => router.push('/ejercicio')} />
+        <Pressable onPress={() => router.push(datos.sesionActiva ? '/entrenar' : '/ejercicio')}>
+          <Tarjeta estilo={{ gap: 8 }}>
+            {datos.sesionActiva ? (
+              <Text style={{ color: colores.carbos, fontWeight: '600' }}>Entrenamiento en curso: {datos.sesionActiva.nombre} · Continuar</Text>
+            ) : null}
+            <View style={[s.fila, { justifyContent: 'space-between' }]}>
+              <View>
+                <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>{semanaEj.entrenos}</Text>
+                <Text style={s.suave}>entrenos (7 días)</Text>
+              </View>
+              <View>
+                <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>{semanaEj.minutos}</Text>
+                <Text style={s.suave}>minutos</Text>
+              </View>
+              <View>
+                <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>{miles(semanaEj.kcal)}</Text>
+                <Text style={s.suave}>kcal (reloj)</Text>
+              </View>
+            </View>
+            <Barras valores={semanaEj.minutosPorDia} etiquetas={semanaEj.fechas.map(f => INICIAL_DIA[desdeFecha(f).getDay()])} color={colores.carbos} alto={70} ancho={300} />
           </Tarjeta>
         </Pressable>
       </>

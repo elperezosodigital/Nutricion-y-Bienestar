@@ -10,7 +10,7 @@ export default function Salud() {
   const { datos, guardarAjustes } = useDatos();
   const sincronizar = useSincronizarSalud();
   const disponible = salud.disponible();
-  const { saludActiva, escribirComidas } = datos.ajustes;
+  const { saludActiva, escribirComidas, guardarEntrenosEnSalud } = datos.ajustes;
 
   const activar = async (valor: boolean) => {
     if (!valor) {
@@ -47,6 +47,13 @@ export default function Salud() {
             <Text style={s.suave}>Cada registro suma calorías, proteína, grasa y carbohidratos en Salud.</Text>
           </View>
           <Interruptor value={escribirComidas} onValueChange={v => guardarAjustes({ escribirComidas: v })} disabled={!disponible || !saludActiva} />
+        </View>
+        <View style={[s.fila, { justifyContent: 'space-between', gap: 12 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>Guardar entrenos de gym en Salud</Text>
+            <Text style={s.suave}>Cada sesión terminada aparece en Fitness como entrenamiento de pesas. Dejalo apagado si ya grabás el entreno en el reloj, para no duplicarlo.</Text>
+          </View>
+          <Interruptor value={guardarEntrenosEnSalud} onValueChange={v => guardarAjustes({ guardarEntrenosEnSalud: v })} disabled={!disponible || !saludActiva} />
         </View>
       </Tarjeta>
 

@@ -50,6 +50,7 @@ export default function Mas() {
       <TituloSeccion texto="Datos" />
       <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12 }}>
         <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
+        <Fila icono="barbell-outline" texto="Ejercicio y gym" alPresionar={() => router.push('/ejercicio')} />
         <Fila icono="trending-up-outline" texto="Progreso" alPresionar={() => router.push('/progreso')} />
         <Fila icono="body-outline" texto="Medidas y fotos de progreso" alPresionar={() => router.push('/medidas')} />
         <Fila icono="list-outline" texto="Datos de nutrición por día" alPresionar={() => router.push('/dias')} />

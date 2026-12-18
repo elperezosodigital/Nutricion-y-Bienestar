@@ -45,6 +45,13 @@ export default function Raiz() {
         <Stack.Screen name="pareja" options={{ title: 'Pareja' }} />
         <Stack.Screen name="nutrientes" options={{ title: 'Nutrientes del día' }} />
         <Stack.Screen name="personalizar-panel" options={{ title: 'Personalizar el Panel' }} />
+        <Stack.Screen name="ejercicio" options={{ title: 'Ejercicio' }} />
+        <Stack.Screen name="entrenar" options={{ title: 'Entrenando', gestureEnabled: false }} />
+        <Stack.Screen name="ejercicios" options={{ title: 'Ejercicios' }} />
+        <Stack.Screen name="ejercicio-detalle" options={{ title: 'Ejercicio' }} />
+        <Stack.Screen name="rutina" options={{ title: 'Rutina' }} />
+        <Stack.Screen name="sesion" options={{ title: 'Entrenamiento' }} />
+        <Stack.Screen name="entreno-reloj" options={{ title: 'Entrenamiento' }} />
       </Stack>
     </ProveedorDatos>
   );
