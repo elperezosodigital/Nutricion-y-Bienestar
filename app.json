@@ -20,7 +20,7 @@
       },
       "requireFullScreen": false,
       "appleTeamId": "7QSA2NAQY9",
-      "buildNumber": "2",
+      "buildNumber": "4",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -92,6 +92,12 @@
         {
           "microphonePermission": "NutriDúo usa el micrófono para que digas lo que comiste en vez de escribirlo.",
           "speechRecognitionPermission": "NutriDúo convierte tu voz en texto para registrar comidas."
+        }
+      ],
+      [
+        "react-native-cloud-storage",
+        {
+          "iCloudContainerEnvironment": "Production"
         }
       ]
     ]

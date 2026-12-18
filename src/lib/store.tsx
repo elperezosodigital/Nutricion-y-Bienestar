@@ -109,6 +109,14 @@ export interface Ajustes {
   compartir: Compartir;
   /** Unidad en la que se escribe y que se muestra primero. */
   unidadPeso: UnidadPeso;
+  /** Copia de seguridad automática de este teléfono en el iCloud de quien lo usa. */
+  respaldoICloud: boolean;
+  /** Copia también en el server de la casa. Empieza apagada: cada persona decide. */
+  respaldoServer: boolean;
+  /** Identificador al azar de esta persona en el server de la casa. */
+  idRespaldo: string;
+  /** Fecha y hora ISO de la última copia hecha en cada destino. */
+  ultimoRespaldo: { icloud?: string; server?: string };
   /** Seguimiento del ciclo menstrual. */
   ciclo: AjustesCiclo;
   /** Hay una pareja unida en la nube (para preguntar qué compartir). */
@@ -153,6 +161,10 @@ const VACIO: Datos = {
     pasoMetaParcialKg: 2,
     compartir: {},
     unidadPeso: 'kg',
+    respaldoICloud: true,
+    respaldoServer: false,
+    idRespaldo: '',
+    ultimoRespaldo: {},
     parejaUnida: false,
     ciclo: { activo: false, duracionCiclo: 28, duracionRegla: 5 },
   },
@@ -225,6 +237,16 @@ interface Acciones {
 
 const Contexto = createContext<Acciones | null>(null);
 
+/** Completa datos guardados (o de una copia de seguridad) con lo que agregaron versiones nuevas. */
+export function normalizarDatos(guardado: Partial<Datos>): Datos {
+  const ajustes = { ...VACIO.ajustes, ...guardado.ajustes };
+  // Secciones nuevas del Panel que no estaban guardadas, al final.
+  const faltan = VACIO.ajustes.panel.filter(p => !ajustes.panel.some(x => x.clave === p.clave));
+  ajustes.panel = [...ajustes.panel.filter(p => p.clave in SECCIONES_PANEL), ...faltan];
+  ajustes.ciclo = { ...VACIO.ajustes.ciclo, ...ajustes.ciclo };
+  return { ...VACIO, ...guardado, ajustes };
+}
+
 export function ProveedorDatos({ children }: { children: ReactNode }) {
   const [datos, setDatos] = useState<Datos>(VACIO);
   const [listo, setListo] = useState(false);
@@ -232,15 +254,7 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(CLAVE)
       .then(texto => {
-        if (texto) {
-          const guardado = JSON.parse(texto) as Partial<Datos>;
-          const ajustes = { ...VACIO.ajustes, ...guardado.ajustes };
-          // Secciones nuevas del Panel que no estaban guardadas, al final.
-          const faltan = VACIO.ajustes.panel.filter(p => !ajustes.panel.some(x => x.clave === p.clave));
-          ajustes.panel = [...ajustes.panel.filter(p => p.clave in SECCIONES_PANEL), ...faltan];
-          ajustes.ciclo = { ...VACIO.ajustes.ciclo, ...ajustes.ciclo };
-          setDatos({ ...VACIO, ...guardado, ajustes });
-        }
+        if (texto) setDatos(normalizarDatos(JSON.parse(texto) as Partial<Datos>));
       })
       .finally(() => setListo(true));
   }, []);

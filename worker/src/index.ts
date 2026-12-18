@@ -9,6 +9,10 @@ interface Env {
   ANTHROPIC_API_KEY: string;
   /** Clave compartida que la app manda en el encabezado x-nutriduo-clave. */
   CLAVE_APP: string;
+  /** Clave que usa solo el server de la casa para bajar las copias. */
+  CLAVE_SERVER?: string;
+  /** Copias de seguridad que esperan a que el server de la casa las baje. */
+  RESPALDOS?: KVNamespace;
 }
 
 const Estimacion = z.object({
@@ -95,6 +99,8 @@ const json = (cuerpo: unknown, status = 200) =>
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    const ruta0 = new URL(req.url).pathname;
+    if (ruta0.startsWith('/respaldos')) return respaldos(req, env, ruta0);
     if (req.method !== 'POST') return json({ error: 'Usá POST' }, 405);
     if (!env.CLAVE_APP || req.headers.get('x-nutriduo-clave') !== env.CLAVE_APP) return json({ error: 'No autorizado' }, 401);
 
@@ -245,4 +251,58 @@ async function receta(req: Request, env: Env): Promise<Response> {
     return json({ error: 'No se pudo abrir el enlace' }, 502);
   }
   return analizar(env, Receta, INSTRUCCIONES_RECETA, [{ type: 'text', text: `Página: ${url.hostname}\n\n${textoDePagina(html)}` }]);
+}
+
+// ── Copias de seguridad para el server de la casa ──
+// El teléfono sube su copia del día (POST /respaldos con la clave de la app).
+// El server de la casa la baja (GET con su propia clave) y la borra de acá.
+// Así el server no necesita estar abierto a internet: solo sale a buscarlas.
+const MAX_RESPALDO = 20 * 1024 * 1024;
+const ID_VALIDO = /^[a-z0-9-]{8,64}$/;
+const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
+
+async function respaldos(req: Request, env: Env, ruta: string): Promise<Response> {
+  if (!env.RESPALDOS) return json({ error: 'Las copias en el server no están activadas' }, 503);
+  const url = new URL(req.url);
+
+  if (req.method === 'POST' && ruta === '/respaldos') {
+    if (!env.CLAVE_APP || req.headers.get('x-nutriduo-clave') !== env.CLAVE_APP) return json({ error: 'No autorizado' }, 401);
+    const id = req.headers.get('x-nutriduo-persona') ?? '';
+    const fecha = req.headers.get('x-nutriduo-fecha') ?? '';
+    if (!ID_VALIDO.test(id) || !FECHA_VALIDA.test(fecha)) return json({ error: 'Faltan datos de la copia' }, 400);
+    const largo = Number(req.headers.get('content-length') ?? 0);
+    if (largo > MAX_RESPALDO) return json({ error: 'La copia es muy grande' }, 413);
+    const cuerpo = await req.text();
+    if (cuerpo.length > MAX_RESPALDO) return json({ error: 'La copia es muy grande' }, 413);
+    try {
+      const r = JSON.parse(cuerpo) as { app?: string };
+      if (r.app !== 'nutriduo') throw new Error();
+    } catch {
+      return json({ error: 'No es una copia de NutriDúo' }, 400);
+    }
+    // Una por persona y por día; si nadie la baja, se borra sola a los 30 días.
+    await env.RESPALDOS.put(`${id}/${fecha}`, cuerpo, { expirationTtl: 30 * 24 * 3600 });
+    return json({ ok: true });
+  }
+
+  // Desde acá, solo el server de la casa.
+  if (!env.CLAVE_SERVER || req.headers.get('x-nutriduo-server') !== env.CLAVE_SERVER) return json({ error: 'No autorizado' }, 401);
+
+  if (req.method === 'GET' && ruta === '/respaldos') {
+    const lista = await env.RESPALDOS.list();
+    return json({ copias: lista.keys.map(k => k.name) });
+  }
+  const clave = url.searchParams.get('k') ?? '';
+  const [id, fecha] = clave.split('/');
+  if (!ID_VALIDO.test(id ?? '') || !FECHA_VALIDA.test(fecha ?? '')) return json({ error: 'Copia inválida' }, 400);
+  if (req.method === 'GET' && ruta === '/respaldos/copia') {
+    const cuerpo = await env.RESPALDOS.get(clave);
+    if (cuerpo === null) return json({ error: 'No existe' }, 404);
+    return new Response(cuerpo, { headers: { 'content-type': 'application/json; charset=utf-8' } });
+  }
+  if (req.method === 'DELETE' && ruta === '/respaldos/copia') {
+    await env.RESPALDOS.delete(clave);
+    return json({ ok: true });
+  }
+  return json({ error: 'Ruta desconocida' }, 404);
 }
