@@ -15,9 +15,11 @@ const DIAS_RECIENTES = 14;
  * y los pesajes de los últimos 90 días (báscula Wyze u otra).
  */
 export function useSincronizarSalud() {
-  const { listo, datos, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj } = useDatos();
+  const { listo, datos, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, guardarFitness } = useDatos();
   // La primera vez se copian 180 días de entrenamientos; después, los últimos 14.
   const diasEntrenos = datos.entrenosReloj.length ? DIAS_RECIENTES : 180;
+  // Anillos y métricas: la primera vez un año (para las tendencias), después 14 días.
+  const diasFitness = Object.keys(datos.fitness).length > 30 ? DIAS_RECIENTES : 370;
   const activa = listo && datos.ajustes.saludActiva && salud.disponible();
 
   const sincronizar = useCallback(async () => {
@@ -31,10 +33,11 @@ export function useSincronizarSalud() {
       importarPesajes(await salud.leerPesajes(sumarDias(hoy(), -90)));
       importarComidasReloj(await salud.leerComidasReloj(sumarDias(hoy(), -7)));
       importarEntrenosReloj(await salud.leerEntrenosReloj(sumarDias(hoy(), -diasEntrenos)));
+      guardarFitness(await salud.leerFitness(sumarDias(hoy(), -diasFitness)));
     } catch {
       // Sin permisos o sin datos: la app sigue con lo anotado a mano.
     }
-  }, [activa, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos]);
+  }, [activa, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness]);
 
   useEffect(() => {
     sincronizar();

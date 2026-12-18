@@ -16,7 +16,7 @@ import type { Rutina } from '../lib/types';
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 type Vista = 'rutinas' | 'historial';
 
-export function FilaHistorial({ item }: { item: ItemHistorial }) {
+function FilaHistorial({ item }: { item: ItemHistorial }) {
   const { datos } = useDatos();
   const abrir = () =>
     item.clase === 'gym' ? router.push({ pathname: '/sesion', params: { id: item.sesion.id } }) : router.push({ pathname: '/entreno-reloj', params: { id: item.reloj.id } });

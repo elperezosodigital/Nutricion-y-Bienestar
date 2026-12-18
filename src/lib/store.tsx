@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Checkin, DiaSalud, Ejercicio, EjercicioSesion, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
+import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioSesion, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -32,6 +32,8 @@ export interface Datos {
   sesionActiva: Sesion | null;
   /** Entrenamientos copiados de Fitness / Apple Watch. */
   entrenosReloj: EntrenoReloj[];
+  /** Anillos y métricas de Fitness por día (AAAA-MM-DD), hasta ~400 días. */
+  fitness: Record<string, DiaFitness>;
 }
 
 /** Secciones del Panel que se pueden ordenar y ocultar. */
@@ -43,6 +45,8 @@ export const SECCIONES_PANEL = {
   habitos: 'Hábitos',
   medidas: 'Medidas',
   ejercicio: 'Ejercicio',
+  anillos: 'Anillos de actividad',
+  recuperacion: 'Recuperación',
 } as const;
 export type SeccionPanel = keyof typeof SECCIONES_PANEL;
 
@@ -95,6 +99,7 @@ const VACIO: Datos = {
   sesiones: [],
   sesionActiva: null,
   entrenosReloj: [],
+  fitness: {},
 };
 
 interface Acciones {
@@ -134,6 +139,7 @@ interface Acciones {
   borrarSesion: (id: string) => void;
   /** Agrega o actualiza entrenamientos de Fitness por su id de Salud. */
   importarEntrenosReloj: (lista: EntrenoReloj[]) => void;
+  guardarFitness: (dias: Record<string, DiaFitness>) => void;
 }
 
 const Contexto = createContext<Acciones | null>(null);
@@ -332,9 +338,21 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [],
   );
 
+  const guardarFitness = useCallback(
+    (dias: Record<string, DiaFitness>) =>
+      setDatos(d => {
+        const todo = { ...d.fitness, ...dias };
+        // Se guardan como máximo 400 días.
+        const fechas = Object.keys(todo).sort();
+        for (const f of fechas.slice(0, Math.max(0, fechas.length - 400))) delete todo[f];
+        return { ...d, fitness: todo };
+      }),
+    [],
+  );
+
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj],
+    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness }),
+    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

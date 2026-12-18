@@ -95,3 +95,11 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 - **Ejercicios y récords**: biblioteca de unos 80 ejercicios en español por grupo muscular, ejercicios propios, y por ejercicio su 1RM, peso máximo, volumen y gráficas.
 - **Apple Watch / Fitness**: con Apple Salud activo, la app copia los entrenamientos (tipo, minutos, calorías activas, distancia y pulso promedio y máximo) y los guarda en el teléfono: la primera vez los últimos 180 días y después los nuevos. Si un entreno del reloj coincide en horario con una sesión de gym, se muestran juntos.
 - Opcional (Más › Apple Salud): guardar cada sesión de gym en Salud como entrenamiento de pesas.
+
+## Actividad como en Fitness (y un poco más)
+
+- **Anillos** Moverse, Ejercicio y De pie con sus metas del Apple Watch, pasos, distancia y racha (Panel › Anillos de actividad, o Más › Actividad).
+- **Tendencias**: promedio de 90 días contra el año para 12 métricas (anillos, pasos, distancia, velocidad al caminar, VO₂ máx., pulso en reposo, variabilidad, oxígeno, respiración, temperatura de la muñeca).
+- **Corazón y recuperación**: puntaje diario 0-100 con el sueño de anoche y la variabilidad y el pulso en reposo comparados con tus últimos 60 días.
+- **Medallas** propias de actividad, gym, nutrición y cuerpo.
+- La primera vez se leen 370 días de Salud para las tendencias; después, los últimos 14.

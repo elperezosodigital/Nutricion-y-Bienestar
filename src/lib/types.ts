@@ -195,3 +195,31 @@ export interface EntrenoReloj {
   /** true cuando lo guardó esta misma app al terminar una sesión de gym. */
   deNutriDuo?: boolean;
 }
+
+/** Anillos y métricas diarias de la app Fitness (vía Apple Salud). */
+export interface DiaFitness {
+  /** Anillo Moverse: calorías activas del día y su meta. */
+  mover: number | null;
+  moverMeta: number | null;
+  /** Anillo Ejercicio: minutos y meta. */
+  ejercicio: number | null;
+  ejercicioMeta: number | null;
+  /** Anillo De pie: horas con al menos un minuto de pie, y meta. */
+  dePie: number | null;
+  dePieMeta: number | null;
+  pasos: number | null;
+  /** Distancia caminando y corriendo, en km. */
+  distanciaKm: number | null;
+  /** Velocidad al caminar, km/h. */
+  velocidadKmh: number | null;
+  vo2max: number | null;
+  fcReposo: number | null;
+  /** Variabilidad del pulso (SDNN), ms. */
+  hrv: number | null;
+  /** Oxígeno en sangre promedio, %. */
+  spo2: number | null;
+  /** Respiraciones por minuto (mientras dormís). */
+  respiracion: number | null;
+  /** Temperatura de la muñeca al dormir, °C. */
+  tempMuneca: number | null;
+}

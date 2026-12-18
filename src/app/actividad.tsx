@@ -1,51 +1,108 @@
-import { ScrollView, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
-import { Barras } from '../components/graficas';
+import { Anillos, Barras } from '../components/graficas';
 import { s, Tarjeta } from '../components/ui';
 import { desdeFecha, fechaLarga, hoy, sumarDias } from '../lib/fechas';
+import { avancesAnillos, pasosDe, rachaMover } from '../lib/fitness';
 import { miles } from '../lib/formato';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
+function Enlace({ icono, texto, detalle, ruta }: { icono: keyof typeof Ionicons.glyphMap; texto: string; detalle: string; ruta: '/tendencias' | '/medallas' | '/vitales' | '/ejercicio' }) {
+  return (
+    <Pressable onPress={() => router.push(ruta)}>
+      <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+        <Ionicons name={icono} size={22} color={colores.texto} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.texto, { fontWeight: '600' }]}>{texto}</Text>
+          <Text style={s.suave}>{detalle}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colores.textoSuave} />
+      </Tarjeta>
+    </Pressable>
+  );
+}
+
 export default function Actividad() {
   const { datos } = useDatos();
-  const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(hoy(), i - 6));
-  const dias = fechas.map(f => datos.salud[f]);
-  const etiquetas = fechas.map(f => INICIAL[desdeFecha(f).getDay()]);
-  const pasos = dias.map(d => d?.pasos ?? 0);
-  const activas = dias.map(d => d?.kcalActivas ?? 0);
-  const prom = (v: number[]) => (v.some(x => x > 0) ? v.reduce((a, b) => a + b, 0) / v.filter(x => x > 0).length : 0);
-  const entrenos = fechas
-    .slice()
-    .reverse()
-    .flatMap(f => (datos.salud[f]?.entrenamientos ?? []).map(e => ({ ...e, fecha: f })));
+  const ancho = Math.min(useWindowDimensions().width, 760) - 64;
+  const [fecha, setFecha] = useState(hoy());
+  const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(fecha, i - 6));
+  const dia = datos.fitness[fecha];
+  const pasos = fechas.map(f => pasosDe(datos, f) ?? 0);
+  const racha = rachaMover(datos, hoy());
+
+  const fila = (color: string, nombre: string, valor: number | null | undefined, meta: number | null | undefined, unidad: string) => (
+    <View style={{ gap: 2 }}>
+      <Text style={[s.texto, { fontWeight: '600' }]}>{nombre}</Text>
+      <Text style={{ color, fontSize: 24, fontWeight: '700' }}>
+        {valor ?? '—'}/{meta ?? '—'} <Text style={{ fontSize: 15 }}>{unidad}</Text>
+      </Text>
+    </View>
+  );
 
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
-      <Tarjeta estilo={{ gap: 6 }}>
-        <Text style={s.suave}>Pasos · promedio 7 días</Text>
-        <Text style={{ color: colores.texto, fontSize: 28, fontWeight: '600' }}>{miles(prom(pasos))}</Text>
-        <Barras valores={pasos} etiquetas={etiquetas} color={colores.proteina} alto={120} ancho={300} />
+      <View style={[s.fila, { justifyContent: 'space-between' }]}>
+        <Pressable onPress={() => setFecha(sumarDias(fecha, -1))} hitSlop={10}>
+          <Ionicons name="chevron-back" size={22} color={colores.texto} />
+        </Pressable>
+        <Text style={[s.texto, { fontWeight: '700', fontSize: 17 }]}>{fechaLarga(fecha)}</Text>
+        <Pressable onPress={() => fecha < hoy() && setFecha(sumarDias(fecha, 1))} hitSlop={10}>
+          <Ionicons name="chevron-forward" size={22} color={fecha < hoy() ? colores.texto : colores.borde} />
+        </Pressable>
+      </View>
+
+      <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+        <Anillos avances={avancesAnillos(dia)} tam={150} />
+        <View style={{ flex: 1, gap: 10 }}>
+          {fila(colores.mover, 'Moverse', dia?.mover, dia?.moverMeta, 'kcal')}
+          {fila(colores.ejercicioAnillo, 'Ejercicio', dia?.ejercicio, dia?.ejercicioMeta, 'min')}
+          {fila(colores.dePie, 'De pie', dia?.dePie, dia?.dePieMeta, 'h')}
+        </View>
       </Tarjeta>
-      <Tarjeta estilo={{ gap: 6 }}>
-        <Text style={s.suave}>Calorías activas (Fitness) · promedio 7 días</Text>
-        <Text style={{ color: colores.texto, fontSize: 28, fontWeight: '600' }}>{miles(prom(activas))} <Text style={s.suave}>kcal</Text></Text>
-        <Barras valores={activas} etiquetas={etiquetas} color={colores.activas} alto={120} ancho={300} />
+      {!dia ? <Text style={s.suave}>Sin datos de Fitness para este día. Los anillos llegan del Apple Watch a través de Apple Salud (Más › Apple Salud).</Text> : null}
+
+      <Tarjeta estilo={{ gap: 8 }}>
+        <Text style={s.suave}>Semana</Text>
+        <View style={[s.fila, { justifyContent: 'space-between' }]}>
+          {fechas.map(f => (
+            <Pressable key={f} onPress={() => setFecha(f)} style={{ alignItems: 'center', gap: 4 }}>
+              <Anillos avances={avancesAnillos(datos.fitness[f])} tam={36} grosor={4} />
+              <Text style={[s.suave, f === fecha && { color: colores.texto, fontWeight: '700' }]}>{INICIAL[desdeFecha(f).getDay()]}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {racha > 0 ? <Text style={s.texto}>Racha de Moverse: {racha} {racha === 1 ? 'día' : 'días'} seguidos</Text> : null}
       </Tarjeta>
 
-      <Text style={s.tituloSeccion}>Entrenamientos</Text>
-      {entrenos.length === 0 ? <Text style={s.suave}>No hay entrenamientos en los últimos 7 días.</Text> : null}
-      {entrenos.map(e => (
-        <View key={e.inicio} style={[s.fila, { backgroundColor: colores.tarjeta, borderRadius: 10, padding: 12 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.texto}>{e.tipo}</Text>
-            <Text style={s.suave}>{fechaLarga(e.fecha)}</Text>
-          </View>
-          <Text style={s.suave}>{e.minutos} min{e.kcal ? ` · ${e.kcal} kcal` : ''}</Text>
-        </View>
-      ))}
+      <View style={[s.fila, { gap: 10 }]}>
+        {[
+          ['Pasos', pasosDe(datos, fecha) != null ? miles(pasosDe(datos, fecha) as number) : '—'],
+          ['Distancia', dia?.distanciaKm != null ? `${dia.distanciaKm.toString().replace('.', ',')} km` : '—'],
+          ['Calorías activas', dia?.mover != null ? `${miles(dia.mover)}` : '—'],
+        ].map(([n, v]) => (
+          <Tarjeta key={n} estilo={{ flex: 1, padding: 12 }}>
+            <Text style={s.suave}>{n}</Text>
+            <Text style={{ color: colores.texto, fontSize: 18, fontWeight: '700' }}>{v}</Text>
+          </Tarjeta>
+        ))}
+      </View>
+
+      <Tarjeta estilo={{ gap: 6 }}>
+        <Text style={s.suave}>Pasos · 7 días</Text>
+        <Barras valores={pasos} etiquetas={fechas.map(f => INICIAL[desdeFecha(f).getDay()])} color={colores.proteina} alto={110} ancho={ancho} />
+      </Tarjeta>
+
+      <Enlace icono="trending-up-outline" texto="Tendencias" detalle="Últimos 90 días contra el año" ruta="/tendencias" />
+      <Enlace icono="ribbon-outline" texto="Medallas" detalle="Rachas, récords y metas logradas" ruta="/medallas" />
+      <Enlace icono="heart-outline" texto="Corazón y recuperación" detalle="Pulso en reposo, variabilidad, oxígeno y más" ruta="/vitales" />
+      <Enlace icono="barbell-outline" texto="Entrenamientos" detalle="Gym y Apple Watch" ruta="/ejercicio" />
     </ScrollView>
   );
 }

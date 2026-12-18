@@ -3,8 +3,10 @@
 import {
   CategoryValueSleepAnalysis,
   isHealthDataAvailable,
+  queryActivitySummary,
   queryCategorySamples,
   queryQuantitySamples,
+  queryStatisticsCollectionForQuantity,
   queryStatisticsForQuantity,
   queryWorkoutSamples,
   requestAuthorization,
@@ -15,7 +17,7 @@ import {
 
 import { aFecha, desdeFecha, sumarDias } from './fechas';
 import type { ApiSalud } from './salud.tipos';
-import type { Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
+import type { DiaFitness, Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
 
 const LECTURA = [
   'HKQuantityTypeIdentifierStepCount',
@@ -26,6 +28,17 @@ const LECTURA = [
   'HKCategoryTypeIdentifierSleepAnalysis',
   'HKWorkoutTypeIdentifier',
   'HKQuantityTypeIdentifierHeartRate',
+  'HKActivitySummaryTypeIdentifier',
+  'HKQuantityTypeIdentifierAppleExerciseTime',
+  'HKQuantityTypeIdentifierAppleStandTime',
+  'HKQuantityTypeIdentifierDistanceWalkingRunning',
+  'HKQuantityTypeIdentifierWalkingSpeed',
+  'HKQuantityTypeIdentifierVO2Max',
+  'HKQuantityTypeIdentifierRestingHeartRate',
+  'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
+  'HKQuantityTypeIdentifierOxygenSaturation',
+  'HKQuantityTypeIdentifierRespiratoryRate',
+  'HKQuantityTypeIdentifierAppleSleepingWristTemperature',
 ] as const;
 
 const ESCRITURA = [
@@ -138,6 +151,88 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
   );
 }
 
+const VACIO_FITNESS: DiaFitness = {
+  mover: null, moverMeta: null, ejercicio: null, ejercicioMeta: null, dePie: null, dePieMeta: null,
+  pasos: null, distanciaKm: null, velocidadKmh: null, vo2max: null, fcReposo: null,
+  hrv: null, spo2: null, respiracion: null, tempMuneca: null,
+};
+
+/** Una serie diaria de una cantidad de Salud: fecha → valor. */
+async function serieDiaria(
+  id:
+    | 'HKQuantityTypeIdentifierStepCount'
+    | 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+    | 'HKQuantityTypeIdentifierWalkingSpeed'
+    | 'HKQuantityTypeIdentifierVO2Max'
+    | 'HKQuantityTypeIdentifierRestingHeartRate'
+    | 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
+    | 'HKQuantityTypeIdentifierOxygenSaturation'
+    | 'HKQuantityTypeIdentifierRespiratoryRate'
+    | 'HKQuantityTypeIdentifierAppleSleepingWristTemperature',
+  estadistica: 'cumulativeSum' | 'discreteAverage',
+  unidad: string,
+  desde: string,
+): Promise<Map<string, number>> {
+  const mapa = new Map<string, number>();
+  try {
+    const inicio = desdeFecha(desde);
+    const r = await queryStatisticsCollectionForQuantity(id, [estadistica], inicio, { day: 1 }, {
+      filter: { date: { startDate: inicio, endDate: new Date() } },
+      unit: unidad as never,
+    });
+    for (const x of r) {
+      const q = estadistica === 'cumulativeSum' ? x.sumQuantity : x.averageQuantity;
+      if (x.startDate && q && q.quantity > 0) mapa.set(aFecha(x.startDate), q.quantity);
+    }
+  } catch {
+    // Sin permiso o sin datos para esta métrica.
+  }
+  return mapa;
+}
+
+async function diasFitness(desde: string): Promise<Record<string, DiaFitness>> {
+  const out: Record<string, DiaFitness> = {};
+  const dia = (f: string) => (out[f] ??= { ...VACIO_FITNESS });
+  try {
+    const resumenes = await queryActivitySummary({ date: { startDate: desdeFecha(desde), endDate: new Date() } });
+    for (const r of resumenes) {
+      const { year, month, day } = r.dateComponents;
+      if (!year || !month || !day) continue;
+      const d = dia(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+      d.mover = Math.round(r.activeEnergyBurned.quantity);
+      d.moverMeta = Math.round(r.activeEnergyBurnedGoal.quantity) || null;
+      d.ejercicio = Math.round(r.appleExerciseTime.quantity);
+      d.ejercicioMeta = Math.round(r.appleExerciseTimeGoal.quantity) || null;
+      d.dePie = Math.round(r.appleStandHours.quantity);
+      d.dePieMeta = Math.round(r.appleStandHoursGoal.quantity) || null;
+    }
+  } catch {
+    // Sin Apple Watch no hay anillos; se siguen leyendo pasos y demás.
+  }
+  const [pasos, dist, vel, vo2, fcr, hrv, spo2, resp, temp] = await Promise.all([
+    serieDiaria('HKQuantityTypeIdentifierStepCount', 'cumulativeSum', 'count', desde),
+    serieDiaria('HKQuantityTypeIdentifierDistanceWalkingRunning', 'cumulativeSum', 'km', desde),
+    serieDiaria('HKQuantityTypeIdentifierWalkingSpeed', 'discreteAverage', 'km/hr', desde),
+    serieDiaria('HKQuantityTypeIdentifierVO2Max', 'discreteAverage', 'ml/(kg*min)', desde),
+    serieDiaria('HKQuantityTypeIdentifierRestingHeartRate', 'discreteAverage', 'count/min', desde),
+    serieDiaria('HKQuantityTypeIdentifierHeartRateVariabilitySDNN', 'discreteAverage', 'ms', desde),
+    serieDiaria('HKQuantityTypeIdentifierOxygenSaturation', 'discreteAverage', '%', desde),
+    serieDiaria('HKQuantityTypeIdentifierRespiratoryRate', 'discreteAverage', 'count/min', desde),
+    serieDiaria('HKQuantityTypeIdentifierAppleSleepingWristTemperature', 'discreteAverage', 'degC', desde),
+  ]);
+  pasos.forEach((v, f) => (dia(f).pasos = Math.round(v)));
+  dist.forEach((v, f) => (dia(f).distanciaKm = Math.round(v * 100) / 100));
+  vel.forEach((v, f) => (dia(f).velocidadKmh = Math.round(v * 10) / 10));
+  vo2.forEach((v, f) => (dia(f).vo2max = Math.round(v * 10) / 10));
+  fcr.forEach((v, f) => (dia(f).fcReposo = Math.round(v)));
+  hrv.forEach((v, f) => (dia(f).hrv = Math.round(v)));
+  // Salud devuelve el oxígeno como fracción (0,97) o como % según la versión.
+  spo2.forEach((v, f) => (dia(f).spo2 = Math.round((v <= 1 ? v * 100 : v) * 10) / 10));
+  resp.forEach((v, f) => (dia(f).respiracion = Math.round(v * 10) / 10));
+  temp.forEach((v, f) => (dia(f).tempMuneca = Math.round(v * 100) / 100));
+  return out;
+}
+
 export const salud: ApiSalud = {
   disponible: () => {
     try {
@@ -213,6 +308,8 @@ export const salud: ApiSalud = {
   },
 
   leerEntrenosReloj: desde => entrenosReloj(desde),
+
+  leerFitness: desde => diasFitness(desde),
 
   guardarEntrenoGym: async (inicio, fin, sesionId) => {
     await saveWorkoutSample(WorkoutActivityType.traditionalStrengthTraining, [], inicio, fin, undefined, { NutriDuoSesion: sesionId });

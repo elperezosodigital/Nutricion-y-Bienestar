@@ -52,6 +52,9 @@ export default function Raiz() {
         <Stack.Screen name="rutina" options={{ title: 'Rutina' }} />
         <Stack.Screen name="sesion" options={{ title: 'Entrenamiento' }} />
         <Stack.Screen name="entreno-reloj" options={{ title: 'Entrenamiento' }} />
+        <Stack.Screen name="tendencias" options={{ title: 'Tendencias' }} />
+        <Stack.Screen name="medallas" options={{ title: 'Medallas' }} />
+        <Stack.Screen name="vitales" options={{ title: 'Corazón y recuperación' }} />
       </Stack>
     </ProveedorDatos>
   );
