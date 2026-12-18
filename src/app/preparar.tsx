@@ -55,7 +55,7 @@ export default function Preparar() {
   const { rutina: adaptada, cambios } = adaptarRutina(r, gym, ej, propios, elegidos);
 
   const empezar = () => {
-    empezarSesion(adaptada, planificador(datos), gym.nombre);
+    empezarSesion(adaptada, planificador(datos, adaptada), gym.nombre);
     router.replace('/entrenar');
   };
 

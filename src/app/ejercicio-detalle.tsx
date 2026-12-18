@@ -9,6 +9,8 @@ import { miles } from '../lib/formato';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import { peso, pesoEntero } from '../lib/unidades';
+import { puntajeFuerza, recordAnio } from '../lib/fuerza';
+import { hoy } from '../lib/fechas';
 
 export default function EjercicioDetalle() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,6 +45,27 @@ export default function EjercicioDetalle() {
               </Tarjeta>
             ))}
           </View>
+
+          {(() => {
+            const pf = puntajeFuerza(datos, id);
+            const ra = recordAnio(datos, id, hoy().slice(0, 4));
+            return pf || ra ? (
+              <Tarjeta estilo={{ gap: 4 }}>
+                {pf ? (
+                  <>
+                    <Text style={s.suave}>Puntaje de fuerza</Text>
+                    <Text style={[s.texto, { fontSize: 24, fontWeight: '700', color: colores.carbos }]}>{pf.puntaje} <Text style={s.suave}>/ 100 · {pf.nivel}</Text></Text>
+                    <Text style={s.suave}>Levantás {String(pf.ratio).replace('.', ',')} veces tu peso (1RM estimado), ajustado por tu sexo y edad. Es una guía aproximada.</Text>
+                  </>
+                ) : null}
+                {ra ? (
+                  <Text style={[s.texto, { marginTop: 6 }]}>
+                    Récord del {hoy().slice(0, 4)}: {peso(ra.unoRM)} el {fechaCorta(ra.fecha)}{ra.superaHistorico ? ' · ¡tu mejor marca de siempre!' : ''}
+                  </Text>
+                ) : null}
+              </Tarjeta>
+            ) : null;
+          })()}
 
           <Text style={s.tituloSeccion}>1RM estimado por sesión</Text>
           <Tarjeta estilo={{ gap: 6 }}>

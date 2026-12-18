@@ -14,6 +14,7 @@ import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Rutina } from '../lib/types';
 import { peso, pesoEntero } from '../lib/unidades';
+import { puntajeGeneral } from '../lib/fuerza';
 
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 type Vista = 'rutinas' | 'historial';
@@ -58,7 +59,7 @@ export default function EjercicioInicio() {
   const empezar = (r: Rutina | null) => {
     if (datos.sesionActiva) return router.push('/entrenar');
     if (r && r.ejercicios.length) return router.push({ pathname: '/preparar', params: { id: r.id } });
-    empezarSesion(r, planificador(datos));
+    empezarSesion(r, planificador(datos, r));
     router.push('/entrenar');
   };
 
@@ -98,7 +99,23 @@ export default function EjercicioInicio() {
         <Barras valores={semana.minutosPorDia} etiquetas={semana.fechas.map(f => INICIAL[desdeFecha(f).getDay()])} color={colores.carbos} alto={90} ancho={300} />
       </Tarjeta>
 
+      {(() => {
+        const pg = puntajeGeneral(datos);
+        return pg ? (
+          <Pressable onPress={() => router.push({ pathname: '/ejercicio-detalle', params: { id: pg.ejercicios[0].id } })}>
+            <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text style={[s.texto, { fontSize: 26, fontWeight: '800', color: colores.carbos }]}>{pg.puntaje}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.texto, { fontWeight: '600' }]}>Puntaje de fuerza · {pg.nivel}</Text>
+                <Text style={s.suave}>Sentadilla, banca, peso muerto y press militar, según tu peso, sexo y edad.</Text>
+              </View>
+            </Tarjeta>
+          </Pressable>
+        ) : null;
+      })()}
+
       {!datos.sesionActiva ? <Boton texto="Empezar entrenamiento libre" alPresionar={() => empezar(null)} /> : null}
+      <Boton texto="Calculadora de discos y equipo del gym" secundario alPresionar={() => router.push('/discos')} />
 
       <View style={[s.fila, { marginTop: 4 }]}>
         <Pastilla texto="Rutinas" activa={vista === 'rutinas'} alPresionar={() => setVista('rutinas')} />

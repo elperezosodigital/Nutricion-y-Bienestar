@@ -180,6 +180,8 @@ export interface EjercicioSesion {
   series: SerieHecha[];
   /** Por qué se sugirió ese peso y esas repeticiones. */
   sugerencia?: string;
+  /** Letra de superserie copiada de la rutina. */
+  superserie?: string;
 }
 
 /** Un entrenamiento de gym anotado en la app. */

@@ -39,7 +39,7 @@ export default function Entrenador() {
     const ultima = (id: string) => datos.sesiones.filter(x => x.rutinaId === id && x.fin).map(x => x.fecha).sort().pop() ?? '';
     return [...datos.rutinas].filter(r => r.ejercicios.length).sort((a, b) => ultima(a.id).localeCompare(ultima(b.id)))[0] ?? null;
   }, [datos.rutinas, datos.sesiones]);
-  const plan = useMemo(() => (siguiente ? planificador(datos) : null), [datos, siguiente]);
+  const plan = useMemo(() => (siguiente ? planificador(datos, siguiente) : null), [datos, siguiente]);
 
   const pedir = async () => {
     setCargando(true);
