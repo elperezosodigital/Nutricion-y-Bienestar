@@ -162,6 +162,8 @@ export interface EjercicioSesion {
   ejercicioId: string;
   descansoSeg: number;
   series: SerieHecha[];
+  /** Por qué se sugirió ese peso y esas repeticiones. */
+  sugerencia?: string;
 }
 
 /** Un entrenamiento de gym anotado en la app. */

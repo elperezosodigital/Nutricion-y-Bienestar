@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioSesion, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
+import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -61,6 +61,8 @@ export interface Ajustes {
   panel: { clave: SeccionPanel; visible: boolean }[];
   /** Guardar en Salud cada sesión de gym como entrenamiento de pesas. */
   guardarEntrenosEnSalud: boolean;
+  /** Subir o bajar la meta del día según el entreno. */
+  metaSegunEntreno: boolean;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -88,6 +90,7 @@ const VACIO: Datos = {
     diaCheckin: 1,
     panel: (Object.keys(SECCIONES_PANEL) as SeccionPanel[]).map(clave => ({ clave, visible: true })),
     guardarEntrenosEnSalud: false,
+    metaSegunEntreno: true,
   },
   checkins: [],
   diasExcluidos: [],
@@ -130,7 +133,7 @@ interface Acciones {
   guardarRutina: (r: Rutina) => void;
   borrarRutina: (id: string) => void;
   /** Empieza un entrenamiento, vacío o desde una rutina. */
-  empezarSesion: (rutina: Rutina | null, anterior: (ejercicioId: string) => EjercicioSesion | null) => void;
+  empezarSesion: (rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }) => void;
   cambiarSesionActiva: (cambio: (s: Sesion) => Sesion) => void;
   /** Guarda la sesión (ya cerrada con cerrarSesion) y deja de estar en curso. */
   terminarSesion: (terminada: Sesion) => void;
@@ -293,17 +296,10 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
 
   const borrarRutina = useCallback((id: string) => setDatos(d => ({ ...d, rutinas: d.rutinas.filter(x => x.id !== id) })), []);
 
-  const empezarSesion = useCallback((rutina: Rutina | null, anterior: (ejercicioId: string) => EjercicioSesion | null) => {
+  const empezarSesion = useCallback((rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }) => {
     const ahora = new Date();
     const fecha = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-    const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => {
-      const previo = anterior(er.ejercicioId)?.series.filter(x => x.hecha) ?? [];
-      return {
-        ejercicioId: er.ejercicioId,
-        descansoSeg: er.descansoSeg,
-        series: Array.from({ length: er.series }, (_, i) => ({ kg: previo[i]?.kg ?? previo[previo.length - 1]?.kg ?? 0, reps: previo[i]?.reps ?? er.repsMax, hecha: false })),
-      };
-    });
+    const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => ({ ejercicioId: er.ejercicioId, descansoSeg: er.descansoSeg, ...plan(er) }));
     const nueva: Sesion = { id: nuevoId(), fecha, inicio: ahora.toISOString(), fin: null, nombre: rutina?.nombre ?? 'Entrenamiento libre', rutinaId: rutina?.id ?? null, ejercicios, finDescanso: null };
     setDatos(d => ({ ...d, sesionActiva: nueva }));
   }, []);

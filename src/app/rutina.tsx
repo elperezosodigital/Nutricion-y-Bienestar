@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Boton, s, Tarjeta } from '../components/ui';
-import { buscarEjercicio, ultimaVez } from '../lib/ejercicios';
+import { buscarEjercicio } from '../lib/ejercicios';
+import { planificador } from '../lib/planificar';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { EjercicioRutina, Rutina } from '../lib/types';
@@ -101,7 +102,7 @@ export default function EditarRutina() {
         <Boton
           texto="Empezar esta rutina"
           alPresionar={() => {
-            empezarSesion(r, e => ultimaVez(e, datos.sesiones));
+            empezarSesion(r, planificador(datos));
             router.replace('/entrenar');
           }}
         />

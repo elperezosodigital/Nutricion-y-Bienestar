@@ -8,6 +8,7 @@ import { Encabezado, Pastilla, s, Tarjeta, TituloSeccion } from '../../component
 import { pesoTendencia } from '../../lib/calculos';
 import { desdeFecha, hoy, sumarDias } from '../../lib/fechas';
 import { calcularResumen, checkinPendiente, totalDelDia } from '../../lib/resumen';
+import { metaDelDia } from '../../lib/metaEntreno';
 import { semanaEjercicio } from '../../lib/resumenEjercicio';
 import { avancesAnillos, pasosDe, rachaMover } from '../../lib/fitness';
 import { colorRecuperacion, recuperacion } from '../../lib/recuperacion';
@@ -31,7 +32,8 @@ export default function Panel() {
     .map(t => t.kg);
   const diasConPesaje = semana.filter(f => datos.pesajes.some(p => p.fecha === f)).length;
   const diasConComida = semana.filter(f => datos.entradas.some(e => e.fecha === f)).length;
-  const { meta } = resumen;
+  const metaHoy = metaDelDia(datos, fecha);
+  const { meta } = metaHoy;
   const saludHoy = datos.salud[fecha];
   // iPad horizontal o Mac: secciones en dos columnas.
   const dosColumnas = useWindowDimensions().width >= 900;
@@ -51,6 +53,7 @@ export default function Panel() {
     nutricion: (
       <>
         <Text style={s.tituloSeccion}>Nutrición diaria</Text>
+        {metaHoy.motivo ? <Text style={[s.suave, { color: colores.carbos }]}>{metaHoy.motivo}</Text> : null}
         <Tarjeta estilo={{ alignItems: 'center', gap: 16 }}>
           <View style={[s.fila, { justifyContent: 'space-between', alignSelf: 'stretch' }]}>
             <View style={{ alignItems: 'center', width: 80 }}>

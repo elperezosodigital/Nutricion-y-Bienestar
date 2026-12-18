@@ -14,7 +14,16 @@ enum EntrenoAccion: String, AppEnum {
     .hiit: DisplayRepresentation(title: "HIIT", image: .init(systemName: "figure.highintensity.intervaltraining")),
   ]
 
-  var tipo: TipoEntreno { TipoEntreno(rawValue: rawValue) ?? .pesas }
+  var tipo: TipoEntreno {
+    switch self {
+    case .pesas: .pesas
+    case .correrAfuera: .correrAfuera
+    case .caminarAfuera: .caminarAfuera
+    case .biciAfuera: .biciAfuera
+    case .piscina: .piscina
+    case .hiit: .hiit
+    }
+  }
 }
 
 /// Con esto, en Ajustes › Botón de Acción se puede elegir Entreno › NutriDúo.

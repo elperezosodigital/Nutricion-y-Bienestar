@@ -5,10 +5,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Barras } from '../components/graficas';
 import { Boton, Pastilla, s, Tarjeta, TituloSeccion } from '../components/ui';
-import { buscarEjercicio, ultimaVez, volumenSesion } from '../lib/ejercicios';
+import { buscarEjercicio, volumenSesion } from '../lib/ejercicios';
 import { desdeFecha, fechaLarga, hoy, nuevoId } from '../lib/fechas';
 import { miles } from '../lib/formato';
 import { historialCompleto, kcalItem, minutosItem, semanaEjercicio, type ItemHistorial } from '../lib/resumenEjercicio';
+import { planificador } from '../lib/planificar';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Rutina } from '../lib/types';
@@ -54,7 +55,7 @@ export default function EjercicioInicio() {
   const historial = useMemo(() => historialCompleto(datos), [datos]);
 
   const empezar = (r: Rutina | null) => {
-    if (!datos.sesionActiva) empezarSesion(r, id => ultimaVez(id, datos.sesiones));
+    if (!datos.sesionActiva) empezarSesion(r, planificador(datos));
     router.push('/entrenar');
   };
 

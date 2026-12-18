@@ -9,7 +9,7 @@ func reloj(_ s: TimeInterval) -> String {
   return h > 0 ? String(format: "%d:%02d:%02d", h, m, x) : String(format: "%02d:%02d", m, x)
 }
 
-/// Lista de entrenos para empezar.
+/// Lista de entrenos para empezar: favoritos arriba y todas las actividades abajo.
 struct ElegirEntreno: View {
   @EnvironmentObject var entreno: EntrenoEnVivo
 
@@ -18,15 +18,40 @@ struct ElegirEntreno: View {
       if let r = entreno.resumen {
         Text(r).font(.footnote).foregroundStyle(verde)
       }
-      ForEach(TipoEntreno.allCases) { t in
-        Button {
-          Task { await entreno.empezar(t) }
-        } label: {
-          Label(t.nombre, systemImage: t.icono)
+      Section("Favoritos") {
+        ForEach(TipoEntreno.favoritos) { t in
+          Button {
+            Task { await entreno.empezar(t) }
+          } label: {
+            Label(t.nombre, systemImage: t.icono)
+          }
+        }
+      }
+      Section("Todas las actividades") {
+        ForEach(TODAS_LAS_ACTIVIDADES) { a in
+          NavigationLink {
+            ElegirLugar(info: a)
+          } label: {
+            Label(a.nombre, systemImage: a.icono)
+          }
         }
       }
     }
     .navigationTitle("Entrenar")
+  }
+}
+
+/// Adentro o afuera (afuera usa GPS).
+struct ElegirLugar: View {
+  @EnvironmentObject var entreno: EntrenoEnVivo
+  let info: ActividadInfo
+
+  var body: some View {
+    List {
+      Button { Task { await entreno.empezar(TipoEntreno(info, afuera: true)) } } label: { Label("Afuera (GPS)", systemImage: "location.fill") }
+      Button { Task { await entreno.empezar(TipoEntreno(info, afuera: false)) } } label: { Label("Adentro", systemImage: "house.fill") }
+    }
+    .navigationTitle(info.nombre)
   }
 }
 

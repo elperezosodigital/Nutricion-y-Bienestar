@@ -3,84 +3,67 @@ import Foundation
 import HealthKit
 import WatchKit
 
-/// Tipos de entreno que se pueden empezar desde el reloj.
-enum TipoEntreno: String, CaseIterable, Identifiable, Codable {
-  case pesas, funcional, hiit, correrAfuera, correrAdentro, caminarAfuera, caminarAdentro, montana, biciAfuera, biciAdentro, piscina, aguasAbiertas, remo, eliptica, escaladora, yoga
+/// Un entreno para empezar: cualquier actividad de Apple Salud, adentro o afuera.
+struct TipoEntreno: Identifiable, Hashable, Codable {
+  let raw: UInt
+  let nombre: String
+  let icono: String
+  let afuera: Bool
 
-  var id: String { rawValue }
+  var id: String { "\(raw)-\(afuera)" }
+  var actividad: HKWorkoutActivityType { HKWorkoutActivityType(rawValue: raw) ?? .other }
 
-  var nombre: String {
-    switch self {
-    case .pesas: "Pesas"
-    case .funcional: "Fuerza funcional"
-    case .hiit: "HIIT"
-    case .correrAfuera: "Correr afuera"
-    case .correrAdentro: "Correr adentro"
-    case .caminarAfuera: "Caminar afuera"
-    case .caminarAdentro: "Caminar adentro"
-    case .montana: "Montaña"
-    case .biciAfuera: "Bici afuera"
-    case .biciAdentro: "Bici adentro"
-    case .piscina: "Natación en piscina"
-    case .aguasAbiertas: "Aguas abiertas"
-    case .remo: "Remo"
-    case .eliptica: "Elíptica"
-    case .escaladora: "Escaladora"
-    case .yoga: "Yoga"
-    }
+  init(_ info: ActividadInfo, afuera: Bool? = nil) {
+    raw = info.raw
+    icono = info.icono
+    self.afuera = afuera ?? info.afuera
+    nombre = info.nombre
   }
 
-  var icono: String {
-    switch self {
-    case .pesas: "dumbbell.fill"
-    case .funcional: "figure.strengthtraining.functional"
-    case .hiit: "figure.highintensity.intervaltraining"
-    case .correrAfuera, .correrAdentro: "figure.run"
-    case .caminarAfuera, .caminarAdentro: "figure.walk"
-    case .montana: "figure.hiking"
-    case .biciAfuera, .biciAdentro: "figure.outdoor.cycle"
-    case .piscina, .aguasAbiertas: "figure.pool.swim"
-    case .remo: "figure.rower"
-    case .eliptica: "figure.elliptical"
-    case .escaladora: "figure.stair.stepper"
-    case .yoga: "figure.yoga"
-    }
+  init(raw: UInt, nombre: String, icono: String, afuera: Bool) {
+    self.raw = raw; self.nombre = nombre; self.icono = icono; self.afuera = afuera
   }
 
-  var actividad: HKWorkoutActivityType {
-    switch self {
-    case .pesas: .traditionalStrengthTraining
-    case .funcional: .functionalStrengthTraining
-    case .hiit: .highIntensityIntervalTraining
-    case .correrAfuera, .correrAdentro: .running
-    case .caminarAfuera, .caminarAdentro: .walking
-    case .montana: .hiking
-    case .biciAfuera, .biciAdentro: .cycling
-    case .piscina, .aguasAbiertas: .swimming
-    case .remo: .rowing
-    case .eliptica: .elliptical
-    case .escaladora: .stairClimbing
-    case .yoga: .yoga
-    }
+  static func de(_ tipo: HKWorkoutActivityType, _ nombre: String, _ icono: String, afuera: Bool) -> TipoEntreno {
+    TipoEntreno(raw: tipo.rawValue, nombre: nombre, icono: icono, afuera: afuera)
   }
 
-  var afuera: Bool { [.correrAfuera, .caminarAfuera, .montana, .biciAfuera, .aguasAbiertas].contains(self) }
+  static let pesas = de(.traditionalStrengthTraining, "Pesas", "dumbbell.fill", afuera: false)
+  static let funcional = de(.functionalStrengthTraining, "Fuerza funcional", "figure.strengthtraining.functional", afuera: false)
+  static let hiit = de(.highIntensityIntervalTraining, "HIIT", "figure.highintensity.intervaltraining", afuera: false)
+  static let correrAfuera = de(.running, "Correr afuera", "figure.run", afuera: true)
+  static let correrAdentro = de(.running, "Correr adentro", "figure.run.treadmill", afuera: false)
+  static let caminarAfuera = de(.walking, "Caminar afuera", "figure.walk", afuera: true)
+  static let caminarAdentro = de(.walking, "Caminar adentro", "figure.walk.treadmill", afuera: false)
+  static let montana = de(.hiking, "Montaña", "figure.hiking", afuera: true)
+  static let biciAfuera = de(.cycling, "Bici afuera", "figure.outdoor.cycle", afuera: true)
+  static let biciAdentro = de(.cycling, "Bici adentro", "figure.indoor.cycle", afuera: false)
+  static let piscina = de(.swimming, "Natación en piscina", "figure.pool.swim", afuera: false)
+  static let aguasAbiertas = de(.swimming, "Aguas abiertas", "figure.open.water.swim", afuera: true)
+
+  /// Los que aparecen arriba en el reloj.
+  static let favoritos: [TipoEntreno] = [pesas, correrAfuera, caminarAfuera, biciAfuera, piscina, hiit, funcional, montana, correrAdentro, caminarAdentro, biciAdentro, aguasAbiertas]
+
+  var esNatacion: Bool { actividad == .swimming }
+  var esCarrera: Bool { actividad == .running }
   var conGPS: Bool { afuera }
-  var esNatacion: Bool { self == .piscina || self == .aguasAbiertas }
-  var esCarrera: Bool { self == .correrAfuera || self == .correrAdentro }
-  /// En pesas y funcional se cuentan series con descanso.
-  var conSeries: Bool { self == .pesas || self == .funcional }
-  var conDistancia: Bool { ![.pesas, .funcional, .hiit, .yoga, .eliptica, .escaladora].contains(self) }
+  /// En pesas, funcional y core se cuentan series con descanso.
+  var conSeries: Bool { [.traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .crossTraining].contains(actividad) }
+  var conDistancia: Bool {
+    [.running, .walking, .hiking, .cycling, .swimming, .rowing, .paddleSports, .crossCountrySkiing, .wheelchairWalkPace, .wheelchairRunPace, .handCycling, .skatingSports, .swimBikeRun].contains(actividad)
+  }
 
   var configuracion: HKWorkoutConfiguration {
     let c = HKWorkoutConfiguration()
     c.activityType = actividad
     c.locationType = afuera ? .outdoor : .indoor
-    if self == .piscina {
-      c.swimmingLocationType = .pool
-      c.lapLength = HKQuantity(unit: .meter(), doubleValue: UserDefaults.standard.double(forKey: "largoPiscina").nonZero ?? 25)
-    } else if self == .aguasAbiertas {
-      c.swimmingLocationType = .openWater
+    if esNatacion {
+      if afuera {
+        c.swimmingLocationType = .openWater
+      } else {
+        c.swimmingLocationType = .pool
+        c.lapLength = HKQuantity(unit: .meter(), doubleValue: UserDefaults.standard.double(forKey: "largoPiscina").nonZero ?? 25)
+      }
     }
     return c
   }
@@ -286,7 +269,7 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
         kcal = e.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? kcal
       case HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling), HKQuantityType(.distanceSwimming):
         distanciaM = e.sumQuantity()?.doubleValue(for: .meter()) ?? distanciaM
-        if tipo == .piscina, let largo = (tipo?.configuracion.lapLength?.doubleValue(for: .meter())), largo > 0 {
+        if tipo?.esNatacion == true, tipo?.afuera == false, let largo = (tipo?.configuracion.lapLength?.doubleValue(for: .meter())), largo > 0 {
           largos = Int(distanciaM / largo)
         }
       case HKQuantityType(.swimmingStrokeCount):

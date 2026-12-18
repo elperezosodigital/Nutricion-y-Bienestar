@@ -218,3 +218,45 @@ export function cerrarSesion(ses: Sesion): Sesion {
   const ejercicios = ses.ejercicios.map(ej => ({ ...ej, series: ej.series.filter(x => x.hecha) })).filter(ej => ej.series.length);
   return { ...ses, ejercicios, fin: new Date().toISOString(), finDescanso: null };
 }
+
+/** Cuánto subir el peso según el equipo. */
+function incremento(e: Ejercicio): number {
+  switch (e.equipo) {
+    case 'barra': return 2.5;
+    case 'mancuernas': return 2;
+    case 'maquina': case 'polea': return 2.5;
+    case 'kettlebell': return 4;
+    default: return 0;
+  }
+}
+
+/**
+ * Doble progresión: si la vez anterior todas las series llegaron al máximo de
+ * repeticiones, sube el peso y vuelve al mínimo; si no, mismo peso y una repetición
+ * más. Con recuperación baja se repite lo anterior sin subir.
+ */
+export function planSeries(
+  er: { ejercicioId: string; series: number; repsMin: number; repsMax: number },
+  anterior: EjercicioSesion | null,
+  info: Ejercicio,
+  recuperacionBaja: boolean,
+): { series: { kg: number; reps: number; hecha: boolean }[]; sugerencia?: string } {
+  const previas = anterior ? seriesHechas(anterior) : [];
+  if (!previas.length) {
+    return { series: Array.from({ length: er.series }, () => ({ kg: 0, reps: er.repsMax, hecha: false })), sugerencia: 'Primera vez: elegí un peso con el que llegues a ' + `${er.repsMin}-${er.repsMax} repeticiones.` };
+  }
+  const kg = Math.max(...previas.map(x => x.kg));
+  const conEsePeso = previas.filter(x => x.kg === kg);
+  const todasAlMax = previas.length >= er.series && conEsePeso.every(x => x.reps >= er.repsMax);
+  const paso = incremento(info);
+  if (recuperacionBaja) {
+    return { series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: previas[i]?.reps ?? er.repsMin, hecha: false })), sugerencia: 'Recuperación baja: repetí lo de la vez pasada, sin subir.' };
+  }
+  if (todasAlMax && paso > 0) {
+    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${fmtKg(paso)} kg.` };
+  }
+  return {
+    series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: Math.min(er.repsMax, (previas[i]?.reps ?? er.repsMin) + 1), hecha: false })),
+    sugerencia: `Mismo peso, una repetición más que la vez pasada (meta ${er.repsMax}).`,
+  };
+}

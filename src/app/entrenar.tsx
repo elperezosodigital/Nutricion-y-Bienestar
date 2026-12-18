@@ -115,6 +115,7 @@ function TarjetaEjercicio({ ej, indice, previo }: { ej: EjercicioSesion; indice:
       >
         <Text style={s.texto}>+ Agregar serie</Text>
       </Pressable>
+      {ej.sugerencia ? <Text style={{ color: colores.carbos, fontSize: 13 }}>{ej.sugerencia}</Text> : null}
       <Text style={s.suave}>Descanso {Math.round(ej.descansoSeg / 60 * 10) / 10} min · mantené presionada una serie para borrarla.</Text>
     </Tarjeta>
   );

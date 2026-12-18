@@ -50,6 +50,13 @@ export default function Salud() {
         </View>
         <View style={[s.fila, { justifyContent: 'space-between', gap: 12 }]}>
           <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>Meta según el entreno</Text>
+            <Text style={s.suave}>Los días con más entreno que tu promedio suben calorías y carbos (y proteína si es de fuerza); los de descanso bajan un poco. En la semana el total queda igual.</Text>
+          </View>
+          <Interruptor value={datos.ajustes.metaSegunEntreno} onValueChange={v => guardarAjustes({ metaSegunEntreno: v })} />
+        </View>
+        <View style={[s.fila, { justifyContent: 'space-between', gap: 12 }]}>
+          <View style={{ flex: 1 }}>
             <Text style={[s.texto, { fontWeight: '600' }]}>Guardar entrenos de gym en Salud</Text>
             <Text style={s.suave}>Cada sesión terminada aparece en Fitness como entrenamiento de pesas. Dejalo apagado si ya grabás el entreno en el reloj, para no duplicarlo.</Text>
           </View>

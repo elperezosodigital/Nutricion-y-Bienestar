@@ -16,6 +16,7 @@ import {
 } from '@kingstinct/react-native-healthkit';
 
 import { aFecha, desdeFecha, sumarDias } from './fechas';
+import { nombreActividad } from './actividades';
 import type { ApiSalud } from './salud.tipos';
 import type { DiaFitness, Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
 
@@ -52,33 +53,6 @@ const ESCRITURA = [
 /** Escritura aparte: los entrenamientos de gym que se anotan en la app. */
 const ESCRITURA_ENTRENOS = ['HKWorkoutTypeIdentifier'] as const;
 
-const NOMBRE_ENTRENAMIENTO: Partial<Record<WorkoutActivityType, string>> = {
-  [WorkoutActivityType.walking]: 'Caminata',
-  [WorkoutActivityType.running]: 'Correr',
-  [WorkoutActivityType.cycling]: 'Bicicleta',
-  [WorkoutActivityType.swimming]: 'Natación',
-  [WorkoutActivityType.traditionalStrengthTraining]: 'Pesas',
-  [WorkoutActivityType.functionalStrengthTraining]: 'Fuerza funcional',
-  [WorkoutActivityType.highIntensityIntervalTraining]: 'HIIT',
-  [WorkoutActivityType.yoga]: 'Yoga',
-  [WorkoutActivityType.elliptical]: 'Elíptica',
-  [WorkoutActivityType.hiking]: 'Caminata de montaña',
-  [WorkoutActivityType.dance]: 'Baile',
-  [WorkoutActivityType.coreTraining]: 'Abdomen',
-  [WorkoutActivityType.pilates]: 'Pilates',
-  [WorkoutActivityType.crossTraining]: 'Entrenamiento cruzado',
-  [WorkoutActivityType.mixedCardio]: 'Cardio mixto',
-  [WorkoutActivityType.stairClimbing]: 'Escaladora',
-  [WorkoutActivityType.rowing]: 'Remo',
-  [WorkoutActivityType.cooldown]: 'Enfriamiento',
-  [WorkoutActivityType.flexibility]: 'Flexibilidad',
-  [WorkoutActivityType.kickboxing]: 'Kickboxing',
-  [WorkoutActivityType.boxing]: 'Boxeo',
-  [WorkoutActivityType.soccer]: 'Fútbol',
-  [WorkoutActivityType.tennis]: 'Tenis',
-  [WorkoutActivityType.paddleSports]: 'Remo / pádel',
-  [WorkoutActivityType.jumpRope]: 'Saltar la cuerda',
-};
 
 const rangoDia = (fecha: string) => ({ startDate: desdeFecha(fecha), endDate: desdeFecha(sumarDias(fecha, 1)) });
 
@@ -120,7 +94,7 @@ async function sueno(fecha: string): Promise<Sueno | null> {
 async function entrenamientos(fecha: string): Promise<Entrenamiento[]> {
   const lista = await queryWorkoutSamples({ limit: 0, filter: { date: rangoDia(fecha) } });
   return lista.map(w => ({
-    tipo: NOMBRE_ENTRENAMIENTO[w.workoutActivityType] ?? 'Entrenamiento',
+    tipo: nombreActividad(w.workoutActivityType),
     minutos: Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1)),
     kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
     inicio: w.startDate.toISOString(),
@@ -140,7 +114,7 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
       return {
         id: w.uuid,
         fecha: aFecha(w.startDate),
-        tipo: NOMBRE_ENTRENAMIENTO[w.workoutActivityType] ?? 'Entrenamiento',
+        tipo: nombreActividad(w.workoutActivityType),
         inicio: w.startDate.toISOString(),
         fin: w.endDate.toISOString(),
         minutos: Math.round(segundos / 60),
