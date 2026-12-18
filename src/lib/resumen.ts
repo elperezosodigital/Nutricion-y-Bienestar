@@ -25,7 +25,10 @@ const entradasValidas = (d: Datos) => {
 export function gastoEn(d: Datos, fecha: string): { gasto: number; porDatos: boolean } {
   const tendencia = pesoTendencia(d.pesajes.filter(p => p.fecha <= fecha));
   const kg = tendencia.length ? tendencia[tendencia.length - 1].kg : 70;
-  const real = gastoPorDatos(entradasValidas(d), d.pesajes, sumarDias(fecha, -27), fecha);
+  const pasos: Record<string, number> = {};
+  for (const [f, x] of Object.entries(d.fitness)) if (x.pasos) pasos[f] = x.pasos;
+  for (const [f, x] of Object.entries(d.salud)) if (x.pasos && !pasos[f]) pasos[f] = x.pasos;
+  const real = gastoPorDatos(entradasValidas(d), d.pesajes, sumarDias(fecha, -27), fecha, { pasos, inicial: gastoInicial(d.perfil, kg) });
   return { gasto: Math.round(real ?? gastoInicial(d.perfil, kg)), porDatos: real !== null };
 }
 

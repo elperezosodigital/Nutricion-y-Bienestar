@@ -9,6 +9,7 @@ import { fechaCorta } from '../lib/fechas';
 import { medallas } from '../lib/medallas';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso as pesoTxt } from '../lib/unidades';
 
 interface Evento {
   fecha: string;
@@ -31,20 +32,20 @@ export default function LineaTiempo() {
     // Medidas y fotos
     for (const m of datos.medidas) {
       const partes = [m.cintura != null ? `cintura ${m.cintura} cm` : null, m.cadera != null ? `cadera ${m.cadera} cm` : null, m.brazo != null ? `brazo ${m.brazo} cm` : null].filter(Boolean);
-      const peso = pesoEn(m.fecha);
-      ev.push({ fecha: m.fecha, icono: m.fotos?.length ? 'camera' : 'body', color: colores.proteina, titulo: m.fotos?.length ? 'Fotos de progreso' : 'Medidas', detalle: [peso ? `${fmtKg(peso)} kg` : null, ...partes].filter(Boolean).join(' · '), fotos: m.fotos });
+      const pesoM = pesoEn(m.fecha);
+      ev.push({ fecha: m.fecha, icono: m.fotos?.length ? 'camera' : 'body', color: colores.proteina, titulo: m.fotos?.length ? 'Fotos de progreso' : 'Medidas', detalle: [pesoM ? pesoTxt(pesoM) : null, ...partes].filter(Boolean).join(' · '), fotos: m.fotos });
     }
     // Peso: un punto por mes (último pesaje del mes)
     const porMes = new Map<string, { fecha: string; kg: number }>();
     for (const t of tend) porMes.set(t.fecha.slice(0, 7), t);
-    for (const t of porMes.values()) ev.push({ fecha: t.fecha, icono: 'scale', color: colores.calorias, titulo: `Peso tendencia ${fmtKg(Math.round(t.kg * 10) / 10)} kg` });
+    for (const t of porMes.values()) ev.push({ fecha: t.fecha, icono: 'scale', color: colores.calorias, titulo: `Peso tendencia ${pesoTxt(t.kg)}` });
     // Récords del gym
     const terminadas = datos.sesiones.filter(x => x.fin);
     const ids = [...new Set(terminadas.flatMap(x => x.ejercicios.map(e => e.ejercicioId)))];
     for (const id of ids) {
       let mejor = 0;
       historialEjercicio(id, terminadas).forEach((h, i) => {
-        if (i > 0 && h.unoRM > mejor + 0.01) ev.push({ fecha: h.fecha, icono: 'barbell', color: colores.carbos, titulo: `Récord en ${buscarEjercicio(id, datos.misEjercicios).nombre}`, detalle: `1RM estimado ${fmtKg(h.unoRM)} kg` });
+        if (i > 0 && h.unoRM > mejor + 0.01) ev.push({ fecha: h.fecha, icono: 'barbell', color: colores.carbos, titulo: `Récord en ${buscarEjercicio(id, datos.misEjercicios).nombre}`, detalle: `1RM estimado ${pesoTxt(h.unoRM)}` });
         mejor = Math.max(mejor, h.unoRM);
       });
     }
@@ -71,7 +72,7 @@ export default function LineaTiempo() {
                 <Image source={{ uri: x.foto }} style={{ width: '100%', height: (ancho / 2) * 1.33, borderRadius: 10, backgroundColor: colores.tarjetaAlta }} />
                 <Text style={[s.texto, { fontWeight: '600' }]}>{fechaCorta(x.fecha)}</Text>
                 <Text style={s.suave}>
-                  {x.peso ? `${fmtKg(Math.round(x.peso * 10) / 10)} kg` : '—'}
+                  {x.peso ? pesoTxt(x.peso) : '—'}
                   {x.cintura != null ? ` · cintura ${x.cintura}` : ''}
                 </Text>
               </View>
@@ -80,7 +81,7 @@ export default function LineaTiempo() {
           {antes.peso && despues.peso ? (
             <Text style={{ color: colores.carbos, fontWeight: '600' }}>
               {despues.peso <= antes.peso ? '−' : '+'}
-              {fmtKg(Math.abs(Math.round((despues.peso - antes.peso) * 10) / 10))} kg
+              {pesoTxt(Math.abs(despues.peso - antes.peso))}
               {antes.cintura != null && despues.cintura != null ? ` · cintura ${despues.cintura - antes.cintura <= 0 ? '−' : '+'}${Math.abs(Math.round((despues.cintura - antes.cintura) * 10) / 10)} cm` : ''}
             </Text>
           ) : null}

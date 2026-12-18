@@ -7,7 +7,7 @@ import { useDatos } from './store';
 import type { DiaSalud } from './types';
 
 /** Subir este número cuando la app pida tipos nuevos de Salud: se vuelve a pedir permiso a quien ya la tenía conectada. */
-export const PERMISOS_SALUD = 2;
+export const PERMISOS_SALUD = 3;
 
 /** Días de Salud que se vuelven a leer cada vez que se abre la app. */
 const DIAS_RECIENTES = 14;
@@ -18,7 +18,8 @@ const DIAS_RECIENTES = 14;
  * y los pesajes de los últimos 90 días (báscula Wyze u otra).
  */
 export function useSincronizarSalud() {
-  const { listo, datos, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, guardarFitness } = useDatos();
+  const { listo, datos, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, guardarFitness, actualizar } = useDatos();
+  const cicloActivo = datos.perfil.sexo === 'mujer' && datos.ajustes.ciclo.activo;
   // La primera vez se copian 180 días de entrenamientos; después, los últimos 14.
   const diasEntrenos = datos.entrenosReloj.length ? DIAS_RECIENTES : 180;
   // Anillos y métricas: la primera vez un año (para las tendencias), después 14 días.
@@ -41,10 +42,25 @@ export function useSincronizarSalud() {
       importarComidasReloj(await salud.leerComidasReloj(sumarDias(hoy(), -7)));
       importarEntrenosReloj(await salud.leerEntrenosReloj(sumarDias(hoy(), -diasEntrenos)));
       guardarFitness(await salud.leerFitness(sumarDias(hoy(), -diasFitness)));
+      if (cicloActivo) {
+        const deSalud = await salud.leerRegla(sumarDias(hoy(), -400));
+        actualizar(d => {
+          const ciclo = { ...d.ciclo };
+          let cambio = false;
+          for (const [f, flujo] of Object.entries(deSalud)) {
+            const ya = ciclo[f];
+            if (ya && !ya.deSalud) continue; // lo que ella anotó en la app manda
+            if (ya?.flujo === flujo) continue;
+            ciclo[f] = { flujo, sintomas: ya?.sintomas ?? [], deSalud: true };
+            cambio = true;
+          }
+          return cambio ? { ...d, ciclo } : d;
+        });
+      }
     } catch {
       // Sin permisos o sin datos: la app sigue con lo anotado a mano.
     }
-  }, [activa, datos.ajustes.permisosSalud, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness]);
+  }, [activa, datos.ajustes.permisosSalud, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness, cicloActivo, actualizar]);
 
   useEffect(() => {
     sincronizar();

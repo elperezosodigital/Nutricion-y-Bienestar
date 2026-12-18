@@ -4,6 +4,7 @@ import { s, Tarjeta } from '../components/ui';
 import { fechaLarga } from '../lib/fechas';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 export default function HistorialMetas() {
   const { datos, borrarCheckin } = useDatos();
@@ -34,7 +35,7 @@ export default function HistorialMetas() {
               <Text style={{ color: colores.carbos }}>{c.meta.carbos} C</Text>
             </View>
             <Text style={s.suave}>
-              {c.pesoTendenciaKg != null ? `Peso tendencia ${c.pesoTendenciaKg.toFixed(1)} kg · ` : ''}
+              {c.pesoTendenciaKg != null ? `Peso tendencia ${peso(c.pesoTendenciaKg)} · ` : ''}
               {c.promedioKcal != null ? `promedio ${c.promedioKcal} kcal · ` : ''}
               {c.diasRegistrados}/7 días registrados
             </Text>

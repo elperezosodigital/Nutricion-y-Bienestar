@@ -15,6 +15,11 @@ import { colorRecuperacion, recuperacion } from '../../lib/recuperacion';
 import { type SeccionPanel, useDatos } from '../../lib/store';
 import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
+import { peso1, unidadSecundaria } from '../../lib/unidades';
+import { PreguntaCompartir } from '../../components/preguntaCompartir';
+import { estadoCiclo, NOMBRE_FASE } from '../../lib/ciclo';
+import { duracionAyuno } from '../../lib/ayuno';
+import { NOMBRE_PAUSA, vitalesRaros } from '../../lib/bienestar';
 
 const INICIAL_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
@@ -48,8 +53,41 @@ export default function Panel() {
   const pasosHoy = pasosDe(datos, fecha);
   const racha = rachaMover(datos, fecha);
   const rec = recuperacion(datos, fecha);
+  const raros = vitalesRaros(datos, fecha);
+  const ciclo = datos.perfil.sexo === 'mujer' && datos.ajustes.ciclo.activo ? estadoCiclo(datos.ciclo, datos.ajustes.ciclo, fecha) : null;
 
   const secciones: Record<SeccionPanel, ReactNode> = {
+    agua: (
+      <Pressable onPress={() => router.push('/agua')}>
+        <Text style={s.tituloSeccion}>Agua y ayuno</Text>
+        <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={s.texto}>💧 {miles(datos.agua[fecha] ?? 0)} / {miles(datos.ajustes.metaAguaMl)} ml</Text>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: colores.tarjetaAlta }}>
+              <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, ((datos.agua[fecha] ?? 0) / datos.ajustes.metaAguaMl) * 100)}%`, backgroundColor: colores.calorias }} />
+            </View>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={s.texto}>{datos.ayuno.inicio ? `⏱ ${duracionAyuno(datos.ayuno.inicio).horas} h ${String(duracionAyuno(datos.ayuno.inicio).minutos).padStart(2, '0')}` : 'Sin ayuno'}</Text>
+            <Text style={s.suave}>{datos.ayuno.inicio ? `meta ${datos.ayuno.metaHoras} h` : 'Tocá para empezar'}</Text>
+          </View>
+        </Tarjeta>
+      </Pressable>
+    ),
+    ciclo: ciclo ? (
+      <Pressable onPress={() => router.push('/ciclo')}>
+        <Text style={s.tituloSeccion}>Ciclo</Text>
+        <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 3, borderColor: colores.regla, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={[s.texto, { fontWeight: '700' }]}>{ciclo.dia ?? '—'}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>{ciclo.fase ? `Fase ${NOMBRE_FASE[ciclo.fase].toLowerCase()}` : 'Registrá tu última regla'}</Text>
+            <Text style={s.suave}>{ciclo.diasParaRegla != null ? `Regla en unos ${ciclo.diasParaRegla} días` : 'Tocá para empezar'}</Text>
+          </View>
+        </Tarjeta>
+      </Pressable>
+    ) : null,
     nutricion: (
       <>
         <Text style={s.tituloSeccion}>Nutrición diaria</Text>
@@ -97,7 +135,7 @@ export default function Panel() {
               <Text style={s.suave}>Últimos 7 pesajes</Text>
               <MiniLinea valores={tendencia} color={colores.proteina} ancho={130} alto={30} puntos />
               <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>
-                {resumen.pesoTendenciaKg ? resumen.pesoTendenciaKg.toFixed(1) : '—'} <Text style={s.suave}>kg</Text>
+                {resumen.pesoTendenciaKg ? peso1(resumen.pesoTendenciaKg) : '—'}{resumen.pesoTendenciaKg ? <Text style={s.suave}>{`  ${peso1(resumen.pesoTendenciaKg, unidadSecundaria())}`}</Text> : null}
               </Text>
             </Tarjeta>
           </Pressable>
@@ -199,6 +237,8 @@ export default function Panel() {
             </View>
             <Text style={[s.texto, { flex: 1 }]}>{rec ? rec.mensaje : 'Con el sueño, la variabilidad y el pulso en reposo del reloj te digo si hoy toca darle duro o suave.'}</Text>
           </Tarjeta>
+          {raros ? <Text style={[s.suave, { color: colores.peligro, marginTop: 6 }]}>⚠︎ {raros.mensaje}</Text> : null}
+          {datos.sensaciones[fecha] == null ? <Text style={[s.suave, { marginTop: 6 }]}>¿Cómo te sentís hoy? Tocá para contarlo.</Text> : null}
         </Pressable>
       </>
     ),
@@ -268,6 +308,17 @@ export default function Panel() {
           </Tarjeta>
         </Pressable>
       ) : null}
+
+      {datos.pausa ? (
+        <Pressable onPress={() => router.push('/pausa')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.grasa }}>
+            <Text style={[s.texto, { flex: 1 }]}>Modo pausa: {NOMBRE_PAUSA[datos.pausa.tipo].toLowerCase()}. Tu racha está protegida.</Text>
+            <Text style={{ color: colores.grasa, fontWeight: '600' }}>Terminar</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
+
+      <PreguntaCompartir />
 
       {dosColumnas ? (
         <View style={[s.fila, { alignItems: 'flex-start', gap: 16 }]}>

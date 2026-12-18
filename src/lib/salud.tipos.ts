@@ -1,4 +1,4 @@
-import type { DiaFitness, DiaSalud, Entrada, EntrenoReloj, Pesaje } from './types';
+import type { Flujo, DiaFitness, DiaSalud, Entrada, EntrenoReloj, Pesaje } from './types';
 
 export interface ApiSalud {
   /** true solo en iPhone/iPad con Apple Salud. */
@@ -16,6 +16,8 @@ export interface ApiSalud {
   leerEntrenosReloj: (desde: string) => Promise<EntrenoReloj[]>;
   /** Anillos (moverse, ejercicio, de pie), pasos, distancia, velocidad al caminar, VO2 máx. y pulso en reposo por día. */
   leerFitness: (desde: string) => Promise<Record<string, DiaFitness>>;
+  /** Días con regla registrados en Salud desde una fecha. */
+  leerRegla: (desde: string) => Promise<Record<string, Flujo>>;
   /** Guarda en Salud una sesión de gym como entrenamiento de pesas. */
   guardarEntrenoGym: (inicio: Date, fin: Date, sesionId: string) => Promise<void>;
   guardarComida: (fechaHora: Date, kcal: number, proteina: number, grasa: number, carbos: number) => Promise<void>;

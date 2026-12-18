@@ -1,4 +1,5 @@
-import type { Ejercicio, EjercicioSesion, Equipo, GrupoMuscular, Sesion } from './types';
+import type { Ejercicio, EjercicioSesion, Equipo, GrupoMuscular, PerfilGym, Sesion } from './types';
+import { aKg, peso } from './unidades';
 
 export const GRUPOS: Record<GrupoMuscular, string> = {
   pecho: 'Pecho',
@@ -166,7 +167,8 @@ export function unoRM(kg: number, reps: number): number {
   return reps === 1 ? kg : kg * (1 + reps / 30);
 }
 
-export const seriesHechas = (ej: EjercicioSesion) => ej.series.filter(x => x.hecha);
+/** Series que cuentan para volumen y récords (los calentamientos no). */
+export const seriesHechas = (ej: EjercicioSesion) => ej.series.filter(x => x.hecha && x.tipo !== 'calentamiento');
 
 export function volumenEjercicio(ej: EjercicioSesion): number {
   return seriesHechas(ej).reduce((t, x) => t + x.kg * x.reps, 0);
@@ -250,7 +252,10 @@ export function cruzaCon<T extends { inicio: string; fin: string }>(ses: Sesion,
   return solape > 5 * 60000 ? mejor : null;
 }
 
-export const textoSerie = (x: { kg: number; reps: number }) => (x.kg > 0 ? `${fmtKg(x.kg)} kg × ${x.reps}` : `${x.reps} reps`);
+export const textoSerie = (x: { kg: number; reps: number }) => (x.kg > 0 ? `${peso(x.kg)} × ${x.reps}` : `${x.reps} reps`);
+/** Redondea al salto posible más cercano. */
+export const redondear = (kg: number, paso: number) => (paso > 0 ? Math.round(kg / paso) * paso : Math.round(kg * 10) / 10);
+
 export const fmtKg = (kg: number) => (Math.round(kg * 10) / 10).toString().replace('.', ',');
 
 /** Cierra una sesión en curso: deja solo las series marcadas y pone la hora de fin. */
@@ -260,14 +265,26 @@ export function cerrarSesion(ses: Sesion): Sesion {
 }
 
 /** Cuánto subir el peso según el equipo. */
-function incremento(e: Ejercicio): number {
+/** Salto de peso más chico que se puede hacer, en kg (según el gym si lo configuraste). */
+export function incremento(e: Ejercicio, gym?: PerfilGym): number {
+  const propio = gym?.saltos?.[e.equipo];
+  if (propio) return gym?.unidad === 'lb' ? aKg(propio) : propio;
+  const lb = gym?.unidad === 'lb';
   switch (e.equipo) {
-    case 'barra': return 2.5;
-    case 'mancuernas': return 2;
-    case 'maquina': case 'polea': return 2.5;
+    case 'barra': return lb ? aKg(5) : 2.5;
+    case 'mancuernas': return lb ? aKg(5) : 2;
+    case 'maquina': case 'polea': return lb ? aKg(10) : 5;
     case 'kettlebell': return 4;
     default: return 0;
   }
+}
+
+/** Semana del bloque de 4 (1-3 progresan, 4 es suave), o null si la rutina no usa bloques. */
+export function semanaDeBloque(inicio: string | null | undefined, hoy: string): number | null {
+  if (!inicio) return null;
+  const dias = Math.round((Date.parse(hoy) - Date.parse(inicio)) / 864e5);
+  if (dias < 0) return null;
+  return (Math.floor(dias / 7) % 4) + 1;
 }
 
 /**
@@ -280,20 +297,38 @@ export function planSeries(
   anterior: EjercicioSesion | null,
   info: Ejercicio,
   recuperacionBaja: boolean,
+  opciones: { gym?: PerfilGym; semanaBloque?: number | null } = {},
 ): { series: { kg: number; reps: number; hecha: boolean }[]; sugerencia?: string } {
   const previas = anterior ? seriesHechas(anterior) : [];
+  // Semana suave del bloque: 90 % del peso y una serie menos.
+  if (opciones.semanaBloque === 4 && previas.length) {
+    const kg = Math.max(...previas.map(x => x.kg));
+    const suave = redondear(kg * 0.9, incremento(info, opciones.gym));
+    return {
+      series: Array.from({ length: Math.max(2, er.series - 1) }, () => ({ kg: suave, reps: er.repsMin, hecha: false })),
+      sugerencia: 'Semana 4 del bloque: semana suave (90 % del peso, una serie menos) para recuperar y volver más fuerte.',
+    };
+  }
   if (!previas.length) {
     return { series: Array.from({ length: er.series }, () => ({ kg: 0, reps: er.repsMax, hecha: false })), sugerencia: 'Primera vez: elegí un peso con el que llegues a ' + `${er.repsMin}-${er.repsMax} repeticiones.` };
   }
   const kg = Math.max(...previas.map(x => x.kg));
   const conEsePeso = previas.filter(x => x.kg === kg);
   const todasAlMax = previas.length >= er.series && conEsePeso.every(x => x.reps >= er.repsMax);
-  const paso = incremento(info);
+  const paso = incremento(info, opciones.gym);
   if (recuperacionBaja) {
     return { series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: previas[i]?.reps ?? er.repsMin, hecha: false })), sugerencia: 'Recuperación baja: repetí lo de la vez pasada, sin subir.' };
   }
+  // Salto grande (más de 7,5 % del peso): primero dos repeticiones más.
+  const saltoGrande = kg > 0 && paso / kg > 0.075;
+  if (todasAlMax && paso > 0 && saltoGrande && !conEsePeso.every(x => x.reps >= er.repsMax + 2)) {
+    return {
+      series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: Math.min(er.repsMax + 2, (previas[i]?.reps ?? er.repsMax) + 1), hecha: false })),
+      sugerencia: `El próximo salto (${peso(paso)}) es grande para este peso: sumá repeticiones hasta ${er.repsMax + 2} antes de subir.`,
+    };
+  }
   if (todasAlMax && paso > 0) {
-    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${fmtKg(paso)} kg.` };
+    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${peso(paso)}.` };
   }
   return {
     series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: Math.min(er.repsMax, (previas[i]?.reps ?? er.repsMin) + 1), hecha: false })),

@@ -29,7 +29,14 @@ function kcalEntrenos(items: ItemHistorial[], fecha: string): number {
  * En la semana el total queda casi igual.
  */
 export function metaDelDia(d: Datos, fecha: string): MetaDelDia {
-  const base = calcularResumen(d).meta;
+  const resumen = calcularResumen(d);
+  const base = resumen.meta;
+  // Enfermo o lesionado: comer en mantenimiento, sin déficit.
+  if (d.pausa && (d.pausa.tipo === 'enfermo' || d.pausa.tipo === 'lesion') && fecha >= d.pausa.desde && base.kcal < resumen.gasto) {
+    const extra = resumen.gasto - base.kcal;
+    const meta = { ...base, kcal: resumen.gasto, carbos: Math.round(base.carbos + extra / 4) };
+    return { meta, base, ajusteKcal: extra, ajusteProteina: 0, motivo: 'Modo pausa: hoy comé en mantenimiento para recuperarte.' };
+  }
   if (!d.ajustes.metaSegunEntreno) return { meta: base, base, ajusteKcal: 0, ajusteProteina: 0, motivo: null };
   const items = historialCompleto(d);
   const previos = Array.from({ length: 28 }, (_, i) => kcalEntrenos(items, sumarDias(fecha, -i - 1)));

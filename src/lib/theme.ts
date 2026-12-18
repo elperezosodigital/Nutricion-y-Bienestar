@@ -25,6 +25,10 @@ export const colores = {
   mover: '#F2545B',
   ejercicioAnillo: '#A6E34B',
   dePie: '#3FD0E0',
+  acento: '#4D8DF7',
+  // Ciclo
+  regla: '#E0567A',
+  fertil: '#7FC8A9',
 };
 
 export const espacio = { xs: 4, s: 8, m: 12, l: 16, xl: 24 };

@@ -14,6 +14,7 @@ import { colorRecuperacion, recuperacion } from '../lib/recuperacion';
 import { datosParaEntrenador, resumenSemana } from '../lib/semana';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 const ICONO: Record<Consejo['area'], keyof typeof Ionicons.glyphMap> = {
   comida: 'restaurant',
@@ -38,7 +39,7 @@ export default function Entrenador() {
     const ultima = (id: string) => datos.sesiones.filter(x => x.rutinaId === id && x.fin).map(x => x.fecha).sort().pop() ?? '';
     return [...datos.rutinas].filter(r => r.ejercicios.length).sort((a, b) => ultima(a.id).localeCompare(ultima(b.id)))[0] ?? null;
   }, [datos.rutinas, datos.sesiones]);
-  const plan = useMemo(() => (siguiente ? planificador(datos) : null), [datos, siguiente]);
+  const plan = useMemo(() => (siguiente ? planificador(datos, siguiente) : null), [datos, siguiente]);
 
   const pedir = async () => {
     setCargando(true);
@@ -81,7 +82,7 @@ export default function Entrenador() {
                 <View key={i} style={{ gap: 2 }}>
                   <Text style={s.texto}>
                     {buscarEjercicio(er.ejercicioId, datos.misEjercicios).nombre}
-                    {primera && primera.kg ? <Text style={{ color: colores.carbos }}>{`  ${fmtKg(primera.kg)} kg × ${primera.reps}`}</Text> : null}
+                    {primera && primera.kg ? <Text style={{ color: colores.carbos }}>{`  ${peso(primera.kg)} × ${primera.reps}`}</Text> : null}
                   </Text>
                   {p.sugerencia ? <Text style={s.suave}>{p.sugerencia}</Text> : null}
                 </View>

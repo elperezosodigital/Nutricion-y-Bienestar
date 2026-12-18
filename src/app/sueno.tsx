@@ -5,6 +5,7 @@ import { s, Tarjeta } from '../components/ui';
 import { desdeFecha, fechaLarga, hoy, sumarDias } from '../lib/fechas';
 import { horasMin } from '../lib/formato';
 import { useDatos } from '../lib/store';
+import { deudaSueno, horaParaAcostarse, NECESIDAD_SUENO, puntajeSueno } from '../lib/bienestar';
 import { colores } from '../lib/theme';
 
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
@@ -24,6 +25,32 @@ export default function Sueno() {
 
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
+      {(() => {
+        const p = puntajeSueno(datos, hoy());
+        const deuda = deudaSueno(datos, hoy());
+        const acostarse = horaParaAcostarse(datos, hoy());
+        if (!p && deuda == null) return null;
+        return (
+          <Tarjeta estilo={{ gap: 8 }}>
+            {p ? (
+              <>
+                <Text style={s.suave}>Puntaje de sueño de anoche</Text>
+                <Text style={{ color: p.puntaje >= 75 ? colores.carbos : p.puntaje >= 50 ? colores.grasa : colores.mover, fontSize: 32, fontWeight: '800' }}>{p.puntaje}</Text>
+                <Text style={s.suave}>
+                  Duración {p.duracion}/50 · constancia {p.constancia}/30{p.desvioMin != null ? ` (tu hora de dormir varía ±${p.desvioMin} min)` : ''} · interrupciones {p.interrupciones}/20
+                </Text>
+              </>
+            ) : null}
+            {deuda != null ? (
+              <Text style={s.texto}>
+                Deuda de sueño de la semana: <Text style={{ fontWeight: '700', color: deuda > 300 ? colores.mover : colores.texto }}>{horasMin(deuda)}</Text>
+                <Text style={s.suave}> (contra {NECESIDAD_SUENO / 60} h por noche)</Text>
+              </Text>
+            ) : null}
+            {acostarse ? <Text style={s.texto}>Para dormir lo que necesitás, acostate hoy a las <Text style={{ fontWeight: '700' }}>{acostarse}</Text>.</Text> : null}
+          </Tarjeta>
+        );
+      })()}
       <Tarjeta estilo={{ gap: 6 }}>
         <Text style={s.suave}>Promedio últimos 7 días</Text>
         <Text style={{ color: colores.texto, fontSize: 28, fontWeight: '600' }}>{conDatos.length ? horasMin(promedio) : '—'}</Text>

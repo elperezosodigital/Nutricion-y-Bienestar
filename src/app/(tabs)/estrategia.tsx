@@ -10,6 +10,7 @@ import { fechaLarga } from '../../lib/fechas';
 import { Pastilla } from '../../components/ui';
 import { useDatos } from '../../lib/store';
 import { colores } from '../../lib/theme';
+import { peso, pesoEntero } from '../../lib/unidades';
 
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const OBJETIVO = { bajar: 'Bajar de peso', mantener: 'Mantener el peso', subir: 'Subir de peso' } as const;
@@ -90,12 +91,12 @@ export default function Estrategia() {
         <Text style={[s.texto, { fontWeight: '600' }]}>Meta: {OBJETIVO[perfil.objetivo]}</Text>
         <View style={[s.fila, { justifyContent: 'space-between' }]}>
           <View>
-            <Text style={{ color: colores.texto, fontSize: 22 }}>{perfil.pesoMetaKg ?? '—'} <Text style={s.suave}>kg</Text></Text>
+            <Text style={{ color: colores.texto, fontSize: 22 }}>{perfil.pesoMetaKg != null ? peso(perfil.pesoMetaKg) : '—'}</Text>
             <Text style={s.suave}>Peso meta</Text>
           </View>
           <View>
             <Text style={{ color: colores.texto, fontSize: 22 }}>
-              {perfil.objetivo === 'mantener' || !kg ? '—' : `${perfil.objetivo === 'bajar' ? '−' : '+'}${ritmoKgSemana(perfil, kg).toFixed(2)}`} <Text style={s.suave}>kg</Text>
+              {perfil.objetivo === 'mantener' || !kg ? '—' : `${perfil.objetivo === 'bajar' ? '−' : '+'}${peso(ritmoKgSemana(perfil, kg), { dec: 2 })}`}
             </Text>
             <Text style={s.suave}>Por semana</Text>
           </View>

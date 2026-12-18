@@ -3,7 +3,12 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { activarRevisionPareja, pedirPermisoAvisos, reprogramarAvisos, revisarAnillosPareja } from './notificaciones';
+import { vitalesRaros } from './bienestar';
+import { actualizarWidget } from './fueraDeApp';
+import { metaDelDia } from './metaEntreno';
+import { totalDelDia } from './resumen';
+import { hoy } from './fechas';
+import { activarRevisionPareja, avisarVitalesRaros, pedirPermisoAvisos, reprogramarAvisos, revisarAnillosPareja } from './notificaciones';
 import { useDatos } from './store';
 
 /** Mantiene programadas las notificaciones y abre la pantalla correcta al tocar una. */
@@ -34,6 +39,26 @@ export function useAvisos() {
     const sub = AppState.addEventListener('change', e => e === 'active' && revisarAnillosPareja().catch(() => {}));
     return () => sub.remove();
   }, [listo, avisos.pareja]);
+
+  // Widget de calorías y proteína que faltan.
+  useEffect(() => {
+    if (!listo || Platform.OS !== 'ios') return;
+    const t = setTimeout(() => {
+      const d = datosRef.current;
+      const { meta } = metaDelDia(d, hoy());
+      const total = totalDelDia(d, hoy());
+      actualizarWidget({ kcalMeta: meta.kcal, kcalComidas: total.kcal, protMeta: meta.proteina, protComidas: total.proteina });
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [listo, datos.entradas, datos.checkins.length, datos.perfil]);
+
+  // Señales de la noche fuera de lo normal (cuando llegan los datos del reloj).
+  const fitHoy = datos.fitness[hoy()];
+  useEffect(() => {
+    if (!listo || Platform.OS === 'web') return;
+    const r = vitalesRaros(datosRef.current, hoy());
+    if (r) avisarVitalesRaros(hoy(), r.mensaje).catch(() => {});
+  }, [listo, fitHoy]);
 
   // Tocar una notificación abre su pantalla.
   useEffect(() => {

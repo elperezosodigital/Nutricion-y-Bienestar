@@ -34,6 +34,8 @@ export interface Alimento {
   sodio?: number;
   /** Código de barras, si vino de un escaneo. */
   codigo?: string;
+  /** Lo creó la pareja (se sincroniza desde la nube; no se edita aquí). */
+  dePareja?: boolean;
   /** Para recetas: ingredientes y gramos. */
   ingredientes?: { nombre: string; gramos: number }[];
 }
@@ -53,6 +55,8 @@ export interface Entrada {
   sodio?: number;
   /** Id de la muestra de Salud cuando vino del Apple Watch (para no duplicarla). */
   origenId?: string;
+  /** Gramos de alcohol (7 kcal/g), si es una bebida con alcohol. */
+  alcoholG?: number;
 }
 
 /** Medidas corporales en cm y fotos de progreso de un día. */
@@ -97,6 +101,10 @@ export interface Sueno {
   ligero: number;
   despierto: number;
   enCama: number;
+  /** Hora en que se durmió y en que se despertó (ISO), y veces que se despertó. */
+  inicio?: string | null;
+  fin?: string | null;
+  despertares?: number;
 }
 
 export interface Entrenamiento {
@@ -143,6 +151,8 @@ export interface EjercicioRutina {
   repsMax: number;
   /** Descanso entre series, en segundos. */
   descansoSeg: number;
+  /** Letra de superserie: los ejercicios con la misma letra se alternan sin descanso. */
+  superserie?: string;
 }
 
 export interface Rutina {
@@ -150,12 +160,18 @@ export interface Rutina {
   nombre: string;
   ejercicios: EjercicioRutina[];
   nota?: string;
+  /** Bloque de 4 semanas: 3 que progresan y 1 suave. Fecha (lunes) en que empezó. */
+  bloqueInicio?: string | null;
 }
+
+export type TipoSerie = 'normal' | 'calentamiento' | 'fallo' | 'descendente';
 
 export interface SerieHecha {
   kg: number;
   reps: number;
   hecha: boolean;
+  /** Normal si falta. Las de calentamiento no cuentan para volumen ni récords. */
+  tipo?: TipoSerie;
 }
 
 export interface EjercicioSesion {
@@ -164,6 +180,8 @@ export interface EjercicioSesion {
   series: SerieHecha[];
   /** Por qué se sugirió ese peso y esas repeticiones. */
   sugerencia?: string;
+  /** Letra de superserie copiada de la rutina. */
+  superserie?: string;
 }
 
 /** Un entrenamiento de gym anotado en la app. */
@@ -245,4 +263,80 @@ export interface PerfilGym {
   /** Ids de ejercicios de máquina o polea que NO están en este lugar. */
   sinMaquinas: string[];
   viaje?: boolean;
+  /** Unidad de los discos y pesos de este lugar. */
+  unidad?: 'kg' | 'lb';
+  /** Peso de la barra y discos disponibles (en la unidad del lugar; un disco por lado). */
+  barra?: number;
+  discos?: number[];
+  /** Salto mínimo real de peso por tipo de equipo (en la unidad del lugar). */
+  saltos?: Partial<Record<Equipo, number>>;
+}
+
+// ── Comida: favoritos, agua, ayuno, plan semanal ─────────────
+
+/** Una comida guardada con su porción, para registrarla con un toque. */
+export interface Favorito {
+  id: string;
+  nombre: string;
+  gramos: number | null;
+  kcal: number;
+  proteina: number;
+  grasa: number;
+  carbos: number;
+}
+
+export interface Ayuno {
+  /** Inicio del ayuno en curso (ISO), o null si no hay. */
+  inicio: string | null;
+  metaHoras: number;
+  historial: { inicio: string; fin: string }[];
+}
+
+export type MomentoComida = 'desayuno' | 'almuerzo' | 'cena';
+
+/** Una comida planeada: qué y cuántos gramos para cada uno. */
+export interface ComidaPlan {
+  alimentoId: string;
+  nombre: string;
+  gramosMios: number;
+  gramosPareja: number;
+}
+
+export interface PlanSemanal {
+  /** Lunes de la semana (AAAA-MM-DD). */
+  semana: string;
+  /** Clave `AAAA-MM-DD|momento`. */
+  comidas: Record<string, ComidaPlan>;
+  /** Cosas marcadas en la lista de compras. */
+  comprado: string[];
+  /** Porcentaje de la porción de la pareja respecto de la mía (100 = igual). */
+  proporcionPareja: number;
+  /** Id en la nube de quien armó el plan (para saber de quién es cada porción). */
+  autor?: string;
+}
+
+// ── Recuperación ─────────────────────────────────────────────
+
+export type TipoPausa = 'enfermo' | 'lesion' | 'viaje' | 'descanso';
+
+export interface Pausa {
+  tipo: TipoPausa;
+  desde: string;
+  hasta: string | null;
+}
+
+/** Ciclo menstrual: lo registrado en un día. */
+export type Flujo = 'manchado' | 'ligero' | 'medio' | 'abundante';
+export interface DiaCiclo {
+  flujo: Flujo | null;
+  sintomas: string[];
+  nota?: string;
+  /** Vino de Apple Salud. */
+  deSalud?: boolean;
+}
+export interface AjustesCiclo {
+  activo: boolean;
+  /** Valores para predecir mientras no haya historial. */
+  duracionCiclo: number;
+  duracionRegla: number;
 }

@@ -6,6 +6,7 @@ import { metaDelDia } from './metaEntreno';
 import { recuperacion } from './recuperacion';
 import { historialCompleto, minutosItem } from './resumenEjercicio';
 import type { Datos } from './store';
+import { peso, pesoEntero } from './unidades';
 
 export interface Semana {
   desde: string;
@@ -87,7 +88,7 @@ export function resumenSemana(d: Datos, hasta: string, desdeFijo?: string): Sema
   if (s.entrenos > s.entrenosAntes) logros.push(`Entrenaste ${veces(s.entrenos)}, ${s.entrenos - s.entrenosAntes} más que la semana pasada.`);
   else if (s.entrenos && s.entrenos < s.entrenosAntes) pendientes.push(`Entrenaste ${veces(s.entrenos)}, ${s.entrenosAntes - s.entrenos} menos que la semana pasada.`);
   else if (!s.entrenos) pendientes.push('No hubo entrenos esta semana.');
-  if (s.volumenAntes && s.volumenKg > s.volumenAntes * 1.05) logros.push(`Levantaste ${fmt(s.volumenKg - s.volumenAntes)} kg más de volumen.`);
+  if (s.volumenAntes && s.volumenKg > s.volumenAntes * 1.05) logros.push(`Levantaste ${pesoEntero(s.volumenKg - s.volumenAntes)} más de volumen.`);
   const n = dias.length;
   if (s.diasMoverCerrado >= Math.ceil(n * 0.7)) logros.push(`Cerraste el anillo de Moverse ${s.diasMoverCerrado} de ${n} días.`);
   else if (d.ajustes.saludActiva) pendientes.push(`El anillo de Moverse se cerró ${s.diasMoverCerrado} de ${n} días.`);
@@ -102,7 +103,7 @@ export function resumenSemana(d: Datos, hasta: string, desdeFijo?: string): Sema
   }
   if (actual.cambioPeso != null) {
     const baja = actual.cambioPeso < 0, sube = actual.cambioPeso > 0;
-    const texto = `Tu peso de tendencia ${baja ? 'bajó' : sube ? 'subió' : 'se mantuvo'} ${Math.abs(actual.cambioPeso)} kg.`;
+    const texto = `Tu peso de tendencia ${baja ? 'bajó' : sube ? 'subió' : 'se mantuvo'} ${peso(Math.abs(actual.cambioPeso))}.`;
     const vaBien = (d.perfil.objetivo === 'bajar' && baja) || (d.perfil.objetivo === 'subir' && sube) || (d.perfil.objetivo === 'mantener' && Math.abs(actual.cambioPeso) <= 0.3);
     (vaBien ? logros : pendientes).push(texto);
   }

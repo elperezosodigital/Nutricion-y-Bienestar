@@ -7,6 +7,7 @@ import { fechaLarga } from '../lib/fechas';
 import { miles } from '../lib/formato';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 const horaCorta = (iso: string) => new Date(iso).toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
 
@@ -50,7 +51,7 @@ export default function DetalleSesion() {
           {[
             [`${minutosSesion(ses)}`, 'minutos'],
             [`${series}`, 'series'],
-            [miles(volumenSesion(ses)), 'kg de volumen'],
+            [pesoEntero(volumenSesion(ses)).split(' (')[0], 'de volumen'],
           ].map(([v, n]) => (
             <View key={n}>
               <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>{v}</Text>
@@ -85,11 +86,11 @@ export default function DetalleSesion() {
                   <Text style={s.texto}>
                     {j + 1}. {textoSerie(x)}
                   </Text>
-                  <Text style={s.suave}>{x.kg > 0 ? `1RM ${Math.round(unoRM(x.kg, x.reps))} kg` : ''}</Text>
+                  <Text style={s.suave}>{x.kg > 0 ? `1RM ${peso(unoRM(x.kg, x.reps), { dec: 0 })}` : ''}</Text>
                 </View>
               ))}
               <Text style={s.suave}>
-                Volumen {miles(volumenEjercicio(ej))} kg{mejor > 0 ? ` · mejor 1RM est. ${Math.round(mejor)} kg` : ''}
+                Volumen {pesoEntero(volumenEjercicio(ej))}{mejor > 0 ? ` · mejor 1RM est. ${peso(mejor, { dec: 0 })}` : ''}
               </Text>
             </Tarjeta>
           </Pressable>

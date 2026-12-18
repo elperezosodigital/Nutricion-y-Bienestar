@@ -99,6 +99,9 @@ struct Metricas: View {
         if entreno.tipo?.conSeries == true {
           Text("\(entreno.series) series").font(.title3).foregroundStyle(verde)
         }
+        if entreno.tipo?.conSeries != true && entreno.vueltas > 0 {
+          Text("\(entreno.vueltas) vueltas").font(.title3).foregroundStyle(verde)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

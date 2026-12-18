@@ -106,3 +106,80 @@ revoke execute on function public.unir_pareja(text) from anon;
 revoke execute on function public.separar_pareja() from anon;
 grant execute on function public.unir_pareja(text) to authenticated;
 grant execute on function public.separar_pareja() to authenticated;
+
+-- ── Compartido entre la pareja (2026-12) ─────────────────────
+-- Alimentos creados por uno (por ejemplo desde la foto de una etiqueta): los ve el otro.
+create table if not exists public.alimentos_compartidos (
+  id text primary key,
+  usuario_id uuid not null references auth.users(id) on delete cascade,
+  datos jsonb not null,
+  actualizado timestamptz not null default now()
+);
+alter table public.alimentos_compartidos enable row level security;
+drop policy if exists "ver alimentos propios y de la pareja" on public.alimentos_compartidos;
+create policy "ver alimentos propios y de la pareja" on public.alimentos_compartidos
+  for select using (usuario_id = auth.uid() or usuario_id = public.mi_pareja());
+drop policy if exists "escribir alimentos propios" on public.alimentos_compartidos;
+create policy "escribir alimentos propios" on public.alimentos_compartidos
+  for all using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
+
+-- Una comida que uno registró "para los dos": el otro la agrega con su porción.
+create table if not exists public.comidas_compartidas (
+  id text primary key,
+  de uuid not null references auth.users(id) on delete cascade,
+  para uuid not null references auth.users(id) on delete cascade,
+  fecha date not null,
+  hora int not null,
+  -- Lista de alimentos con gramos y macros de quien la registró, y su meta de kcal para repartir.
+  alimentos jsonb not null,
+  meta_kcal_de int,
+  creado timestamptz not null default now()
+);
+alter table public.comidas_compartidas enable row level security;
+drop policy if exists "ver comidas compartidas" on public.comidas_compartidas;
+create policy "ver comidas compartidas" on public.comidas_compartidas
+  for select using (de = auth.uid() or para = auth.uid());
+drop policy if exists "compartir con la pareja" on public.comidas_compartidas;
+create policy "compartir con la pareja" on public.comidas_compartidas
+  for insert with check (de = auth.uid() and para = public.mi_pareja());
+
+-- Ánimos de un toque.
+create table if not exists public.animos (
+  id bigserial primary key,
+  de uuid not null references auth.users(id) on delete cascade,
+  para uuid not null references auth.users(id) on delete cascade,
+  tipo text not null,
+  creado timestamptz not null default now()
+);
+alter table public.animos enable row level security;
+drop policy if exists "ver animos" on public.animos;
+create policy "ver animos" on public.animos for select using (de = auth.uid() or para = auth.uid());
+drop policy if exists "mandar animo a la pareja" on public.animos;
+create policy "mandar animo a la pareja" on public.animos
+  for insert with check (de = auth.uid() and para = public.mi_pareja());
+
+-- Plan semanal de comidas, uno por pareja y semana (lo edita cualquiera de los dos).
+create table if not exists public.planes (
+  pareja text not null,
+  semana date not null,
+  datos jsonb not null,
+  actualizado timestamptz not null default now(),
+  primary key (pareja, semana)
+);
+alter table public.planes enable row level security;
+-- La clave de pareja son los dos ids ordenados y unidos con "+".
+create or replace function public.mi_clave_pareja() returns text
+  language sql stable security definer set search_path = public as $$
+  select case when public.mi_pareja() is null then auth.uid()::text
+    else least(auth.uid()::text, public.mi_pareja()::text) || '+' || greatest(auth.uid()::text, public.mi_pareja()::text) end
+$$;
+drop policy if exists "plan de la pareja" on public.planes;
+create policy "plan de la pareja" on public.planes
+  for all using (pareja = public.mi_clave_pareja()) with check (pareja = public.mi_clave_pareja());
+
+-- Privacidad y ciclo (cada persona elige qué compartir; lo no compartido se sube vacío).
+alter table public.perfiles add column if not exists comparte text[] not null default '{}';
+alter table public.resumen_diario add column if not exists ciclo_fase text;
+alter table public.resumen_diario add column if not exists ciclo_dias_regla integer;
+alter table public.resumen_diario add column if not exists registro boolean;
+alter table public.resumen_diario add column if not exists mision_min integer;

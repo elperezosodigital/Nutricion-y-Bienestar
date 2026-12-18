@@ -9,6 +9,7 @@ import { EJERCICIOS_BASE, EQUIPOS, GRUPOS, historialEjercicio, ultimaVez } from 
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Ejercicio, Equipo, GrupoMuscular } from '../lib/types';
+import { peso, pesoEntero } from '../lib/unidades';
 
 /**
  * Biblioteca de ejercicios. Con ?para=sesion agrega el elegido al entrenamiento en curso;
@@ -106,7 +107,7 @@ export default function Ejercicios() {
                   <Text style={s.suave}>
                     {GRUPOS[item.grupo]} · {EQUIPOS[item.equipo]}
                     {hist.length ? ` · ${hist.length} ${hist.length === 1 ? 'sesión' : 'sesiones'}` : ''}
-                    {mejor ? ` · 1RM est. ${Math.round(mejor)} kg` : ''}
+                    {mejor ? ` · 1RM est. ${peso(mejor, { dec: 0 })}` : ''}
                   </Text>
                 </View>
                 <Ionicons name={para ? 'add-circle-outline' : 'chevron-forward'} size={para ? 24 : 16} color={para ? colores.carbos : colores.textoSuave} />

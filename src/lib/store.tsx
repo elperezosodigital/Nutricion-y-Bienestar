@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { nuevoId } from './fechas';
 import type { Consejos } from './ia';
 import { AVISOS_INICIALES, type AjustesAvisos } from './avisosTipos';
-import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, PerfilGym, Pesaje, Rutina, Sesion } from './types';
+import type { Compartir } from './privacidad';
+import { fijarUnidadPrincipal, type UnidadPeso } from './unidades';
+import type { AjustesCiclo, DiaCiclo, Alimento, Ayuno, Favorito, Pausa, PlanSemanal, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, PerfilGym, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -36,6 +38,26 @@ export interface Datos {
   entrenosReloj: EntrenoReloj[];
   /** Anillos y métricas de Fitness por día (AAAA-MM-DD), hasta ~400 días. */
   fitness: Record<string, DiaFitness>;
+  favoritos: Favorito[];
+  /** Agua por día, en ml. */
+  agua: Record<string, number>;
+  ayuno: Ayuno;
+  plan: PlanSemanal | null;
+  /** Nota fija por ejercicio y por lugar: notasEjercicio[ejercicioId][gymId]. */
+  notasEjercicio: Record<string, Record<string, string>>;
+  /** "¿Cómo me siento?" de 1 (mal) a 5 (excelente), por día. */
+  sensaciones: Record<string, number>;
+  /** Hábitos marcados a mano por día (estrés, siesta, pantallas…). */
+  habitos: Record<string, string[]>;
+  pausa: Pausa | null;
+  /** Pausas terminadas (protegen la racha de esos días). */
+  pausas: Pausa[];
+  /** Días de la racha de pareja salvados con un protector. */
+  protectoresUsados: string[];
+  /** Comidas compartidas por la pareja que ya se agregaron o descartaron. */
+  compartidasVistas: string[];
+  /** Ciclo menstrual por día (privado salvo que se elija compartir la fase). */
+  ciclo: Record<string, DiaCiclo>;
 }
 
 /** Secciones del Panel que se pueden ordenar y ocultar. */
@@ -49,6 +71,8 @@ export const SECCIONES_PANEL = {
   ejercicio: 'Ejercicio',
   anillos: 'Anillos de actividad',
   recuperacion: 'Recuperación',
+  ciclo: 'Ciclo menstrual',
+  agua: 'Agua y ayuno',
 } as const;
 export type SeccionPanel = keyof typeof SECCIONES_PANEL;
 
@@ -75,8 +99,20 @@ export interface Ajustes {
   avisos: AjustesAvisos;
   /** Ya se pidió el permiso de notificaciones una vez. */
   avisosPedidos: boolean;
+  /** Meta de agua por día, en ml. */
+  metaAguaMl: number;
+  /** Cada cuántos kg hay una meta parcial de peso. */
+  pasoMetaParcialKg: number;
   /** Últimos consejos del entrenador con IA. */
   ultimoConsejo: (Consejos & { fecha: string }) | null;
+  /** Qué comparte con la pareja (todo empieza privado). */
+  compartir: Compartir;
+  /** Unidad en la que se escribe y que se muestra primero. */
+  unidadPeso: UnidadPeso;
+  /** Seguimiento del ciclo menstrual. */
+  ciclo: AjustesCiclo;
+  /** Hay una pareja unida en la nube (para preguntar qué compartir). */
+  parejaUnida: boolean;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -113,6 +149,12 @@ const VACIO: Datos = {
     avisos: AVISOS_INICIALES,
     avisosPedidos: false,
     ultimoConsejo: null,
+    metaAguaMl: 2500,
+    pasoMetaParcialKg: 2,
+    compartir: {},
+    unidadPeso: 'kg',
+    parejaUnida: false,
+    ciclo: { activo: false, duracionCiclo: 28, duracionRegla: 5 },
   },
   checkins: [],
   diasExcluidos: [],
@@ -125,11 +167,25 @@ const VACIO: Datos = {
   sesionActiva: null,
   entrenosReloj: [],
   fitness: {},
+  favoritos: [],
+  agua: {},
+  ayuno: { inicio: null, metaHoras: 14, historial: [] },
+  plan: null,
+  notasEjercicio: {},
+  sensaciones: {},
+  habitos: {},
+  pausa: null,
+  pausas: [],
+  protectoresUsados: [],
+  compartidasVistas: [],
+  ciclo: {},
 };
 
 interface Acciones {
   listo: boolean;
   datos: Datos;
+  /** Cambio general sobre los datos, para funciones chicas que no necesitan acción propia. */
+  actualizar: (cambio: (d: Datos) => Datos) => void;
   guardarPerfil: (p: Perfil) => void;
   agregarEntrada: (e: Omit<Entrada, 'id'>) => void;
   borrarEntrada: (id: string) => void;
@@ -182,11 +238,14 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
           // Secciones nuevas del Panel que no estaban guardadas, al final.
           const faltan = VACIO.ajustes.panel.filter(p => !ajustes.panel.some(x => x.clave === p.clave));
           ajustes.panel = [...ajustes.panel.filter(p => p.clave in SECCIONES_PANEL), ...faltan];
+          ajustes.ciclo = { ...VACIO.ajustes.ciclo, ...ajustes.ciclo };
           setDatos({ ...VACIO, ...guardado, ajustes });
         }
       })
       .finally(() => setListo(true));
   }, []);
+
+  fijarUnidadPrincipal(datos.ajustes.unidadPeso);
 
   useEffect(() => {
     if (listo) AsyncStorage.setItem(CLAVE, JSON.stringify(datos));
@@ -231,6 +290,8 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   );
 
   const borrarTodo = useCallback(() => setDatos(VACIO), []);
+
+  const actualizar = useCallback((cambio: (d: Datos) => Datos) => setDatos(d => cambio(d)), []);
 
   const guardarAjustes = useCallback(
     (a: Partial<Ajustes>) => setDatos(d => ({ ...d, ajustes: { ...d.ajustes, ...a } })),
@@ -321,7 +382,7 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   const empezarSesion = useCallback((rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }, lugar?: string) => {
     const ahora = new Date();
     const fecha = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-    const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => ({ ejercicioId: er.ejercicioId, descansoSeg: er.descansoSeg, ...plan(er) }));
+    const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => ({ ejercicioId: er.ejercicioId, descansoSeg: er.descansoSeg, ...(er.superserie ? { superserie: er.superserie } : {}), ...plan(er) }));
     const nueva: Sesion = { id: nuevoId(), fecha, inicio: ahora.toISOString(), fin: null, nombre: rutina?.nombre ?? 'Entrenamiento libre', rutinaId: rutina?.id ?? null, ejercicios, finDescanso: null, ...(lugar ? { lugar } : {}) };
     setDatos(d => ({ ...d, sesionActiva: nueva }));
   }, []);
@@ -369,8 +430,8 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   );
 
   const valor = useMemo(
-    () => ({ listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness }),
-    [listo, datos, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness],
+    () => ({ listo, datos, actualizar, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness }),
+    [listo, datos, actualizar, guardarPerfil, agregarEntrada, borrarEntrada, guardarPesaje, borrarPesaje, guardarAlimento, borrarAlimento, borrarTodo, guardarAjustes, guardarDiasSalud, importarPesajes, guardarCheckin, borrarCheckin, alternarDiaExcluido, guardarMedida, borrarMedida, guardarNota, importarComidasReloj, guardarEjercicio, guardarRutina, borrarRutina, empezarSesion, cambiarSesionActiva, terminarSesion, descartarSesion, guardarSesion, borrarSesion, importarEntrenosReloj, guardarFitness],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

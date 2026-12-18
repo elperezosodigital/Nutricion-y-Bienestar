@@ -43,9 +43,17 @@ export function recuperacion(d: Datos, fecha: string): Recuperacion | null {
     const r = fcBase / fc;
     partes.push({ nombre: 'Pulso en reposo', detalle: `${fc} lpm (tu normal: ${Math.round(fcBase)})`, puntos: entre(r, 0.92, 1.04) * 25, maximo: 25 });
   }
-  if (!partes.length) return null;
+  const sensacion = d.sensaciones[fecha];
+  if (!partes.length && sensacion == null) return null;
   const maximo = partes.reduce((t, x) => t + x.maximo, 0);
-  const puntaje = Math.round((partes.reduce((t, x) => t + x.puntos, 0) / maximo) * 100);
+  let puntaje = maximo ? Math.round((partes.reduce((t, x) => t + x.puntos, 0) / maximo) * 100) : 60;
+  // Cómo te sentís corrige el puntaje hasta 15 puntos (1 = muy mal … 5 = excelente).
+  if (sensacion != null) {
+    const ajuste = Math.round((sensacion - 3) * 7.5);
+    puntaje = Math.max(0, Math.min(100, puntaje + ajuste));
+    partes.push({ nombre: 'Cómo te sentís', detalle: ['', 'Muy mal', 'Mal', 'Normal', 'Bien', 'Excelente'][sensacion], puntos: ajuste, maximo: 0 });
+  }
+  if (d.pausa && fecha >= d.pausa.desde) puntaje = Math.min(puntaje, 49);
   const nivel = puntaje >= 75 ? 'alto' : puntaje >= 50 ? 'medio' : 'bajo';
   const mensaje =
     nivel === 'alto'

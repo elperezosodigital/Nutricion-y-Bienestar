@@ -18,7 +18,7 @@ import {
 import { aFecha, desdeFecha, sumarDias } from './fechas';
 import { nombreActividad } from './actividades';
 import type { ApiSalud } from './salud.tipos';
-import type { DiaFitness, Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
+import type { Flujo, DiaFitness, Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
 
 const LECTURA = [
   'HKQuantityTypeIdentifierStepCount',
@@ -27,6 +27,7 @@ const LECTURA = [
   'HKQuantityTypeIdentifierBodyMass',
   'HKQuantityTypeIdentifierBodyFatPercentage',
   'HKCategoryTypeIdentifierSleepAnalysis',
+  'HKCategoryTypeIdentifierMenstrualFlow',
   'HKWorkoutTypeIdentifier',
   'HKQuantityTypeIdentifierHeartRate',
   'HKActivitySummaryTypeIdentifier',
@@ -76,7 +77,13 @@ async function sueno(fecha: string): Promise<Sueno | null> {
   });
   if (!muestras.length) return null;
   const s: Sueno = { total: 0, profundo: 0, rem: 0, ligero: 0, despierto: 0, enCama: 0 };
+  let primero: Date | null = null, ultimo: Date | null = null, despertares = 0;
   for (const m of muestras) {
+    const dormido = m.value !== CategoryValueSleepAnalysis.awake && m.value !== CategoryValueSleepAnalysis.inBed;
+    if (dormido) {
+      if (!primero || m.startDate < primero) primero = m.startDate;
+      if (!ultimo || m.endDate > ultimo) ultimo = m.endDate;
+    } else if (m.value === CategoryValueSleepAnalysis.awake && m.endDate.getTime() - m.startDate.getTime() >= 3 * 60000) despertares++;
     const min = (m.endDate.getTime() - m.startDate.getTime()) / 60000;
     switch (m.value) {
       case CategoryValueSleepAnalysis.asleepDeep: s.profundo += min; s.total += min; break;
@@ -87,8 +94,8 @@ async function sueno(fecha: string): Promise<Sueno | null> {
       case CategoryValueSleepAnalysis.inBed: s.enCama += min; break;
     }
   }
-  (Object.keys(s) as (keyof Sueno)[]).forEach(k => (s[k] = Math.round(s[k])));
-  return s;
+  for (const k of ['total', 'profundo', 'rem', 'ligero', 'despierto', 'enCama'] as const) s[k] = Math.round(s[k]);
+  return { ...s, inicio: primero?.toISOString() ?? null, fin: ultimo?.toISOString() ?? null, despertares };
 }
 
 async function entrenamientos(fecha: string): Promise<Entrenamiento[]> {
@@ -215,6 +222,21 @@ async function diasFitness(desde: string): Promise<Record<string, DiaFitness>> {
   return out;
 }
 
+/** Regla registrada en Salud (por ejemplo, en Seguimiento del ciclo de Apple), por día. */
+async function regla(desde: string): Promise<Record<string, Flujo>> {
+  const muestras = await queryCategorySamples('HKCategoryTypeIdentifierMenstrualFlow', {
+    limit: 0,
+    filter: { date: { startDate: desdeFecha(desde), endDate: new Date() } },
+  });
+  const nombre: Record<number, Flujo | null> = { 1: 'medio', 2: 'ligero', 3: 'medio', 4: 'abundante', 5: null };
+  const r: Record<string, Flujo> = {};
+  for (const m of muestras) {
+    const f = nombre[m.value as number];
+    if (f) r[aFecha(new Date(m.startDate))] = f;
+  }
+  return r;
+}
+
 export const salud: ApiSalud = {
   disponible: () => {
     try {
@@ -292,6 +314,7 @@ export const salud: ApiSalud = {
   leerEntrenosReloj: desde => entrenosReloj(desde),
 
   leerFitness: desde => diasFitness(desde),
+  leerRegla: desde => regla(desde),
 
   guardarEntrenoGym: async (inicio, fin, sesionId) => {
     await saveWorkoutSample(WorkoutActivityType.traditionalStrengthTraining, [], inicio, fin, undefined, { NutriDuoSesion: sesionId });

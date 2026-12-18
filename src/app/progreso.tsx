@@ -8,6 +8,7 @@ import { horasMin, miles } from '../lib/formato';
 import { estadisticas, gastoAl, resumenesDiarios, type EstadisticasPeriodo } from '../lib/estadisticas';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 const RANGOS = [
   ['1S', 7],
@@ -46,7 +47,7 @@ function Comparacion({ filas }: { filas: Fila[] }) {
 }
 
 export function filasComparacion(a: EstadisticasPeriodo, b: EstadisticasPeriodo, bajar: boolean): Fila[] {
-  const kg = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)} kg`;
+  const kg = (n: number) => peso(n, { signo: true });
   return [
     { nombre: 'Días registrados', actual: a.diasRegistrados, antes: b.diasRegistrados, formato: n => `${n}/${a.dias}` },
     { nombre: 'Calorías promedio', actual: a.kcal, antes: b.kcal, formato: n => `${miles(n)} kcal`, neutral: true },
@@ -95,7 +96,7 @@ export default function Progreso() {
       <Tarjeta estilo={{ gap: 8 }}>
         <MiniLinea valores={pesos} color={colores.proteina} alto={120} ancho={ancho} />
         <Text style={s.suave}>
-          {actual.pesoInicio != null && actual.pesoFin != null ? `${actual.pesoInicio.toFixed(1)} kg → ${actual.pesoFin.toFixed(1)} kg` : 'Registrá tu peso para ver la tendencia.'}
+          {actual.pesoInicio != null && actual.pesoFin != null ? `${peso(actual.pesoInicio)} → ${peso(actual.pesoFin)}` : 'Registrá tu peso para ver la tendencia.'}
         </Text>
       </Tarjeta>
 
