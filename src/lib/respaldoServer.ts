@@ -27,7 +27,9 @@ export async function respaldarEnServer(d: Datos, idPersona: string, fecha: stri
     body: JSON.stringify(crearRespaldo(d)),
   });
   if (!r.ok) {
-    const cuerpo = (await r.json().catch(() => ({}))) as { error?: string };
-    throw new Error(cuerpo.error ?? `Error ${r.status}`);
+    if (r.status === 401) throw new Error('el servicio rechazó la clave de la app.');
+    if (r.status === 503) throw new Error('las copias en el server todavía no están activadas.');
+    if (r.status === 413) throw new Error('la copia es muy grande.');
+    throw new Error(`el servicio no respondió bien (error ${r.status}). Probá más tarde.`);
   }
 }

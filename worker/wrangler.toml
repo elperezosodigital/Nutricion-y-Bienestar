@@ -2,3 +2,8 @@ name = "nutriduo-ia"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Copias de seguridad que esperan a que el server de la casa las baje.
+[[kv_namespaces]]
+binding = "RESPALDOS"
+id = "67f2fa9fecc045909d8e2dcd5f937d1d"

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, Text, View } from 'react-native';
 
 import { Boton, Interruptor, s, Tarjeta } from '../components/ui';
-import { fechaLarga, hoy } from '../lib/fechas';
+import { aFecha, fechaLarga, hoy } from '../lib/fechas';
 import { fechaDeArchivo, leerRespaldo, type Respaldo as CopiaNutriduo } from '../lib/respaldo';
 import { nuevoIdRespaldo, respaldarEnServer, serverDisponible } from '../lib/respaldoServer';
 import { copiasEnICloud, iCloudDisponible, leerCopiaICloud, respaldarEnICloud } from '../lib/respaldoICloud';
@@ -14,7 +14,10 @@ import { colores } from '../lib/theme';
 function cuando(iso?: string): string {
   if (!iso) return 'Todavía no se hizo ninguna copia.';
   const d = new Date(iso);
-  return `Última copia: ${fechaLarga(hoy()) === fechaLarga(iso.slice(0, 10)) ? 'hoy' : fechaLarga(iso.slice(0, 10)).toLowerCase()} a las ${d.toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' })}.`;
+  const dia = aFecha(d) === hoy() ? 'hoy' : fechaLarga(aFecha(d)).toLowerCase();
+  const hora = d.toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
+  // "8:31 a. m." ya termina en punto: no agregar otro.
+  return `Última copia: ${dia} a las ${hora}${hora.endsWith('.') ? '' : '.'}`;
 }
 
 export default function Respaldo() {
@@ -23,6 +26,7 @@ export default function Respaldo() {
   const [copias, setCopias] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState('');
+  const [mensajeServer, setMensajeServer] = useState('');
 
   const cargar = useCallback(async () => {
     const ok = await iCloudDisponible();
@@ -54,14 +58,14 @@ export default function Respaldo() {
 
   const copiarAlServer = async () => {
     setOcupado(true);
-    setMensaje('');
+    setMensajeServer('');
     try {
       const id = datos.ajustes.idRespaldo || nuevoIdRespaldo();
       await respaldarEnServer(datos, id, hoy());
       guardarAjustes({ idRespaldo: id, ultimoRespaldo: { ...datos.ajustes.ultimoRespaldo, server: new Date().toISOString() } });
-      setMensaje('Copia enviada al server de la casa.');
+      setMensajeServer('Copia enviada al server de la casa.');
     } catch (e) {
-      setMensaje(e instanceof Error ? `No se pudo enviar: ${e.message}` : 'No se pudo enviar la copia.');
+      setMensajeServer(e instanceof Error ? `No se pudo enviar: ${e.message}` : 'No se pudo enviar la copia.');
     } finally {
       setOcupado(false);
     }
@@ -154,6 +158,7 @@ export default function Respaldo() {
             <>
               <Text style={s.suave}>{cuando(datos.ajustes.ultimoRespaldo.server).replace('copia', 'copia al server')}</Text>
               <Boton texto="Mandar una copia ahora" alPresionar={copiarAlServer} deshabilitado={ocupado} secundario />
+              {mensajeServer ? <Text style={s.texto}>{mensajeServer}</Text> : null}
             </>
           ) : null}
         </Tarjeta>
