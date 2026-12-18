@@ -8,6 +8,6 @@ module.exports = {
   deploymentTarget: '10.0',
   icon: '../../assets/icon.png',
   colors: { $accent: '#4D8DF7' },
-  frameworks: ['SwiftUI', 'HealthKit'],
+  frameworks: ['SwiftUI', 'HealthKit', 'CoreLocation', 'AppIntents', 'WatchKit'],
   entitlements: { 'com.apple.developer.healthkit': true },
 };

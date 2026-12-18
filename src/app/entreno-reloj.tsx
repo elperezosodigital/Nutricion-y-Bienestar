@@ -22,7 +22,10 @@ export default function EntrenoReloj() {
     ['Ritmo', ritmo ? `${Math.floor(ritmo)}:${String(Math.round((ritmo % 1) * 60)).padStart(2, '0')} min/km` : null],
     ['Pulso promedio', r.fcPromedio != null ? `${r.fcPromedio} lpm` : null],
     ['Pulso máximo', r.fcMaxima != null ? `${r.fcMaxima} lpm` : null],
-    ['Registrado por', r.fuente],
+    ['Desnivel positivo', r.desnivelM ? `${r.desnivelM} m` : null],
+    ['Potencia promedio', r.potencia ? `${r.potencia} W` : null],
+    ['Series (reloj)', r.series ? `${r.series}` : null],
+    ['Registrado por', r.desdeReloj ? 'NutriDúo en el Apple Watch' : r.fuente],
   ];
 
   return (

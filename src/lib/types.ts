@@ -194,6 +194,14 @@ export interface EntrenoReloj {
   fuente: string;
   /** true cuando lo guardó esta misma app al terminar una sesión de gym. */
   deNutriDuo?: boolean;
+  /** Series marcadas en el reloj (entreno empezado desde NutriDúo en el Apple Watch). */
+  series?: number | null;
+  /** Desnivel positivo en metros. */
+  desnivelM?: number | null;
+  /** Potencia promedio al correr, W. */
+  potencia?: number | null;
+  /** true si se empezó desde NutriDúo en el reloj. */
+  desdeReloj?: boolean;
 }
 
 /** Anillos y métricas diarias de la app Fitness (vía Apple Salud). */

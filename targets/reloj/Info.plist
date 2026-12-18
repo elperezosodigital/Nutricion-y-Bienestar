@@ -3,8 +3,14 @@
 <plist version="1.0">
 <dict>
   <key>NSHealthShareUsageDescription</key>
-  <string>NutriDúo lee las calorías y macros que comiste hoy, tus pasos y calorías activas.</string>
+  <string>NutriDúo lee las calorías y macros que comiste hoy, tus pasos, calorías activas, pulso y entrenamientos.</string>
   <key>NSHealthUpdateUsageDescription</key>
-  <string>NutriDúo guarda en Salud lo que agregás desde el reloj para que aparezca en el iPhone.</string>
+  <string>NutriDúo guarda en Salud lo que agregás desde el reloj y los entrenos que hacés con la app, con su ruta, para que aparezcan en el iPhone.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>NutriDúo usa el GPS durante los entrenos al aire libre para medir distancia, ritmo, altitud y guardar la ruta.</string>
+  <key>WKBackgroundModes</key>
+  <array>
+    <string>workout-processing</string>
+  </array>
 </dict>
 </plist>

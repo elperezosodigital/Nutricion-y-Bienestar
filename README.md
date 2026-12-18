@@ -104,3 +104,12 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 - **Medallas** propias de actividad, gym, nutrición y cuerpo.
 - La primera vez se leen 370 días de Salud para las tendencias; después, los últimos 14.
 - **Pareja**: además de la tabla, los anillos de hoy de los dos, el reto semanal (cerrar Moverse juntos cada día), la racha en pareja y quién va ganando. Para la nube nueva hay que volver a ejecutar `supabase/esquema.sql` (agrega columnas sin borrar datos).
+
+## Entrenar desde el Apple Watch (pensado para el Ultra 2)
+
+- En el reloj, primera página **Entrenar**: pesas, funcional, HIIT, correr, caminar, montaña, bici, piscina, aguas abiertas, remo, elíptica, escaladora y yoga.
+- Usa los sensores en vivo con `HKWorkoutSession`: pulso, calorías activas, distancia, ritmo; GPS y altímetro afuera (altitud, desnivel y ruta); potencia, zancada, oscilación y contacto al correr; largos y brazadas al nadar (con bloqueo de agua).
+- **Zonas de pulso** según la edad y vibración si pasás la zona elegida.
+- **Pesas**: botón "Serie hecha" con descanso y vibración; en watchOS 11 se puede presionar con el **doble toque**.
+- **Botón de Acción** (Ultra): Ajustes del reloj › Botón de Acción › Entreno › NutriDúo, y elegir el tipo de entreno.
+- Al terminar se guarda en Apple Salud con su ruta y el iPhone lo copia a Ejercicio (con series, desnivel y potencia).

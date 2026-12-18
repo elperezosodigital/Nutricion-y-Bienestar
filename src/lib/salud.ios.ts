@@ -39,6 +39,7 @@ const LECTURA = [
   'HKQuantityTypeIdentifierOxygenSaturation',
   'HKQuantityTypeIdentifierRespiratoryRate',
   'HKQuantityTypeIdentifierAppleSleepingWristTemperature',
+  'HKQuantityTypeIdentifierRunningPower',
 ] as const;
 
 const ESCRITURA = [
@@ -131,6 +132,9 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
   return Promise.all(
     lista.map(async w => {
       const fc = await w.getStatistic('HKQuantityTypeIdentifierHeartRate', 'count/min').catch(() => undefined);
+      const pot = w.workoutActivityType === WorkoutActivityType.running ? await w.getStatistic('HKQuantityTypeIdentifierRunningPower', 'W').catch(() => undefined) : undefined;
+      const sube = w.metadata?.HKElevationAscended as { quantity?: number; unit?: string } | undefined;
+      const series = w.metadata?.NutriDuoSeries;
       const segundos = w.duration.unit === 's' ? w.duration.quantity : w.duration.quantity * 60;
       const dist = w.totalDistance ? (w.totalDistance.unit === 'km' ? w.totalDistance.quantity : w.totalDistance.quantity / 1000) : null;
       return {
@@ -146,6 +150,10 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
         fcMaxima: fc?.maximumQuantity ? Math.round(fc.maximumQuantity.quantity) : null,
         fuente: w.sourceRevision?.source?.name ?? 'Apple Salud',
         deNutriDuo: typeof w.metadata?.NutriDuoSesion === 'string',
+        desdeReloj: typeof w.metadata?.NutriDuoReloj === 'string',
+        series: typeof series === 'number' ? series : null,
+        desnivelM: sube?.quantity ? Math.round(sube.unit === 'cm' ? sube.quantity / 100 : sube.quantity) : null,
+        potencia: pot?.averageQuantity ? Math.round(pot.averageQuantity.quantity) : null,
       };
     }),
   );

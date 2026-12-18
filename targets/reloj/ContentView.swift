@@ -7,13 +7,24 @@ private let verde = Color(red: 0.36, green: 0.73, blue: 0.48)
 
 struct ContentView: View {
   @EnvironmentObject var salud: SaludReloj
+  @EnvironmentObject var entreno: EntrenoEnVivo
 
   var body: some View {
+    if entreno.activo {
+      EntrenoEnCurso()
+    } else {
+      inicio
+    }
+  }
+
+  private var inicio: some View {
     TabView {
+      NavigationStack { ElegirEntreno() }
       Resumen()
       AgregarRapido()
       Actividad()
       Ajustes()
+      NavigationStack { AjustesEntreno() }
     }
     .tabViewStyle(.verticalPage)
     .onAppear { Task { await salud.actualizar() } }
