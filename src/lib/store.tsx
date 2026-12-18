@@ -50,6 +50,8 @@ export interface Datos {
   /** Hábitos marcados a mano por día (estrés, siesta, pantallas…). */
   habitos: Record<string, string[]>;
   pausa: Pausa | null;
+  /** Pausas terminadas (protegen la racha de esos días). */
+  pausas: Pausa[];
   /** Días de la racha de pareja salvados con un protector. */
   protectoresUsados: string[];
   /** Comidas compartidas por la pareja que ya se agregaron o descartaron. */
@@ -173,6 +175,7 @@ const VACIO: Datos = {
   sensaciones: {},
   habitos: {},
   pausa: null,
+  pausas: [],
   protectoresUsados: [],
   compartidasVistas: [],
   ciclo: {},

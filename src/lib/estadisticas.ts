@@ -1,6 +1,7 @@
 import { pesoTendencia, sumar } from './calculos';
 import { sumarDias } from './fechas';
 import { gastoEn } from './resumen';
+import { enPausa } from './bienestar';
 import { estadoCiclo } from './ciclo';
 import { recuperacion } from './recuperacion';
 import { historialCompleto, minutosItem } from './resumenEjercicio';
@@ -66,7 +67,7 @@ export function resumenesDiarios(d: Datos, desde: string, hasta: string): Resume
       dePieMeta: fit?.dePieMeta ?? null,
       entrenos: ent || null,
       recuperacion: recuperacion(d, f)?.puntaje ?? null,
-      registro: delDia.length > 0 || (fit?.ejercicio ?? 0) >= 10 || ent > 0,
+      registro: delDia.length > 0 || (fit?.ejercicio ?? 0) >= 10 || ent > 0 || enPausa(d, f),
       misionMin: fit?.ejercicio ?? (ent ? Math.round(historial.filter(x => x.fecha === f).reduce((t, x) => t + minutosItem(x), 0)) : null),
       cicloFase: null,
       cicloDiasRegla: null,

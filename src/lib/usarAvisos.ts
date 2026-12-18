@@ -3,7 +3,9 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { activarRevisionPareja, pedirPermisoAvisos, reprogramarAvisos, revisarAnillosPareja } from './notificaciones';
+import { vitalesRaros } from './bienestar';
+import { hoy } from './fechas';
+import { activarRevisionPareja, avisarVitalesRaros, pedirPermisoAvisos, reprogramarAvisos, revisarAnillosPareja } from './notificaciones';
 import { useDatos } from './store';
 
 /** Mantiene programadas las notificaciones y abre la pantalla correcta al tocar una. */
@@ -34,6 +36,14 @@ export function useAvisos() {
     const sub = AppState.addEventListener('change', e => e === 'active' && revisarAnillosPareja().catch(() => {}));
     return () => sub.remove();
   }, [listo, avisos.pareja]);
+
+  // Señales de la noche fuera de lo normal (cuando llegan los datos del reloj).
+  const fitHoy = datos.fitness[hoy()];
+  useEffect(() => {
+    if (!listo || Platform.OS === 'web') return;
+    const r = vitalesRaros(datosRef.current, hoy());
+    if (r) avisarVitalesRaros(hoy(), r.mensaje).catch(() => {});
+  }, [listo, fitHoy]);
 
   // Tocar una notificación abre su pantalla.
   useEffect(() => {

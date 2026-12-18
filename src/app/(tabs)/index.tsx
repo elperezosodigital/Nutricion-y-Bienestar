@@ -19,6 +19,7 @@ import { peso1, unidadSecundaria } from '../../lib/unidades';
 import { PreguntaCompartir } from '../../components/preguntaCompartir';
 import { estadoCiclo, NOMBRE_FASE } from '../../lib/ciclo';
 import { duracionAyuno } from '../../lib/ayuno';
+import { NOMBRE_PAUSA, vitalesRaros } from '../../lib/bienestar';
 
 const INICIAL_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
@@ -52,6 +53,7 @@ export default function Panel() {
   const pasosHoy = pasosDe(datos, fecha);
   const racha = rachaMover(datos, fecha);
   const rec = recuperacion(datos, fecha);
+  const raros = vitalesRaros(datos, fecha);
   const ciclo = datos.perfil.sexo === 'mujer' && datos.ajustes.ciclo.activo ? estadoCiclo(datos.ciclo, datos.ajustes.ciclo, fecha) : null;
 
   const secciones: Record<SeccionPanel, ReactNode> = {
@@ -235,6 +237,8 @@ export default function Panel() {
             </View>
             <Text style={[s.texto, { flex: 1 }]}>{rec ? rec.mensaje : 'Con el sueño, la variabilidad y el pulso en reposo del reloj te digo si hoy toca darle duro o suave.'}</Text>
           </Tarjeta>
+          {raros ? <Text style={[s.suave, { color: colores.peligro, marginTop: 6 }]}>⚠︎ {raros.mensaje}</Text> : null}
+          {datos.sensaciones[fecha] == null ? <Text style={[s.suave, { marginTop: 6 }]}>¿Cómo te sentís hoy? Tocá para contarlo.</Text> : null}
         </Pressable>
       </>
     ),
@@ -301,6 +305,15 @@ export default function Panel() {
           <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.carbos }}>
             <Text style={[s.texto, { flex: 1 }]}>Tu resumen de la semana está listo</Text>
             <Text style={{ color: colores.carbos, fontWeight: '600' }}>Ver</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
+
+      {datos.pausa ? (
+        <Pressable onPress={() => router.push('/pausa')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.grasa }}>
+            <Text style={[s.texto, { flex: 1 }]}>Modo pausa: {NOMBRE_PAUSA[datos.pausa.tipo].toLowerCase()}. Tu racha está protegida.</Text>
+            <Text style={{ color: colores.grasa, fontWeight: '600' }}>Terminar</Text>
           </Tarjeta>
         </Pressable>
       ) : null}

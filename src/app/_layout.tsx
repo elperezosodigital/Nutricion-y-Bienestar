@@ -38,6 +38,8 @@ export default function Raiz() {
         <Stack.Screen name="anio" options={{ title: 'Resumen del año' }} />
         <Stack.Screen name="agua" options={{ title: 'Agua y ayuno' }} />
         <Stack.Screen name="discos" options={{ title: 'Calculadora de discos' }} />
+        <Stack.Screen name="habitos-sueno" options={{ title: 'Diario de hábitos' }} />
+        <Stack.Screen name="pausa" options={{ title: 'Modo pausa' }} />
         <Stack.Screen name="plan-semanal" options={{ title: 'Plan de la semana' }} />
         <Stack.Screen name="salud" options={{ title: 'Apple Salud' }} />
         <Stack.Screen name="sueno" options={{ title: 'Sueño' }} />

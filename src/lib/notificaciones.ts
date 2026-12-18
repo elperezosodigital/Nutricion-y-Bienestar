@@ -124,6 +124,18 @@ export async function reprogramarAvisos(d: Datos) {
   await Promise.all(pendientes);
 }
 
+/** Avisa una sola vez por día cuando dos señales de la noche se salen de lo normal. */
+export async function avisarVitalesRaros(fecha: string, mensaje: string) {
+  if (!disponibles) return;
+  const clave = 'nutriduo:vitales-avisado';
+  if ((await AsyncStorage.getItem(clave)) === fecha) return;
+  await AsyncStorage.setItem(clave, fecha);
+  await Notifications.scheduleNotificationAsync({
+    content: { title: 'Tus señales de anoche están fuera de lo normal', body: mensaje, data: { ruta: '/vitales' } },
+    trigger: null,
+  });
+}
+
 // --- Anillos de la pareja, revisados en segundo plano ---
 
 const TAREA_PAREJA = 'nutriduo-pareja';

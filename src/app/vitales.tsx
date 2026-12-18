@@ -1,7 +1,10 @@
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { MiniLinea } from '../components/graficas';
-import { s, Tarjeta } from '../components/ui';
+import { Boton, s, Tarjeta } from '../components/ui';
+import { cargaYMeta, vitalesRaros } from '../lib/bienestar';
+import { miles } from '../lib/formato';
 import { hoy, sumarDias } from '../lib/fechas';
 import { colorRecuperacion, recuperacion } from '../lib/recuperacion';
 import { useDatos } from '../lib/store';
@@ -18,13 +21,40 @@ const VITALES: { clave: keyof DiaFitness; nombre: string; unidad: string; dec: n
 ];
 
 export default function Vitales() {
-  const { datos } = useDatos();
+  const { datos, actualizar } = useDatos();
   const ancho = Math.min(useWindowDimensions().width, 760) - 64;
   const rec = recuperacion(datos, hoy());
   const fechas = Array.from({ length: 30 }, (_, i) => sumarDias(hoy(), i - 29));
+  const raros = vitalesRaros(datos, hoy());
+  const carga = cargaYMeta(datos, hoy(), rec?.nivel ?? null);
 
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
+      <Text style={s.tituloSeccion}>¿Cómo te sentís hoy?</Text>
+      <View style={[s.fila, { justifyContent: 'space-between' }]}>
+        {['😫', '😕', '😐', '🙂', '💪'].map((e, i) => {
+          const activo = datos.sensaciones[hoy()] === i + 1;
+          return (
+            <Pressable
+              key={e}
+              onPress={() => actualizar(d => ({ ...d, sensaciones: { ...d.sensaciones, [hoy()]: i + 1 } }))}
+              style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: activo ? colores.tarjetaAlta : 'transparent', borderWidth: activo ? 2 : 0, borderColor: colores.texto }}
+            >
+              <Text style={{ fontSize: 28 }}>{e}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={s.suave}>Lo que sentís corrige el puntaje hasta 15 puntos: el reloj no sabe si estás con gripe o con estrés.</Text>
+
+      {raros ? (
+        <Tarjeta estilo={{ gap: 6, borderWidth: 1, borderColor: colores.peligro }}>
+          <Text style={[s.texto, { fontWeight: '600', color: colores.peligro }]}>Señales fuera de lo normal</Text>
+          <Text style={s.texto}>{raros.mensaje}</Text>
+          {raros.fuera.map(f => <Text key={f.nombre} style={s.suave}>{f.nombre}: {String(f.valor).replace('.', ',')} (tu normal: {String(f.normal).replace('.', ',')})</Text>)}
+        </Tarjeta>
+      ) : null}
+
       <Text style={s.tituloSeccion}>Recuperación de hoy</Text>
       {rec ? (
         <Tarjeta estilo={{ gap: 10 }}>
@@ -34,7 +64,7 @@ export default function Vitales() {
             </View>
             <Text style={[s.texto, { flex: 1 }]}>{rec.mensaje}</Text>
           </View>
-          {rec.partes.map(p => (
+          {rec.partes.filter(p => p.maximo > 0).map(p => (
             <View key={p.nombre} style={{ gap: 4 }}>
               <View style={[s.fila, { justifyContent: 'space-between' }]}>
                 <Text style={s.texto}>{p.nombre}</Text>
@@ -46,10 +76,31 @@ export default function Vitales() {
               <Text style={s.suave}>{p.detalle}</Text>
             </View>
           ))}
+          {rec.partes.filter(p => p.maximo === 0).map(p => (
+            <Text key={p.nombre} style={s.suave}>{p.nombre}: {p.detalle} ({p.puntos > 0 ? '+' : ''}{p.puntos} puntos)</Text>
+          ))}
         </Tarjeta>
       ) : (
         <Text style={s.suave}>Hace falta el sueño de anoche o unos días de variabilidad y pulso en reposo del Apple Watch.</Text>
       )}
+
+      {carga ? (
+        <>
+          <Text style={s.tituloSeccion}>Esfuerzo de hoy</Text>
+          <Tarjeta estilo={{ gap: 6 }}>
+            <Text style={[s.texto, { fontSize: 22, fontWeight: '700' }]}>
+              {miles(carga.hoy)} <Text style={s.suave}>/ {miles(carga.meta)} kcal activas</Text>
+            </Text>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: colores.tarjetaAlta }}>
+              <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (carga.hoy / Math.max(1, carga.meta)) * 100)}%`, backgroundColor: colores.mover }} />
+            </View>
+            <Text style={s.suave}>Meta según tu recuperación{datos.pausa ? ' y el modo pausa' : ''}. Carga de 7 días: {miles(carga.aguda)} por día contra {miles(carga.cronica)} de tu mes (×{String(carga.ratio).replace('.', ',')}).</Text>
+            {carga.aviso ? <Text style={[s.texto, { color: carga.ratio > 1.3 ? colores.peligro : colores.textoSuave }]}>{carga.aviso}</Text> : null}
+          </Tarjeta>
+        </>
+      ) : null}
+
+      <Boton texto="Diario de hábitos y sueño" secundario alPresionar={() => router.push('/habitos-sueno')} />
 
       <Text style={s.tituloSeccion}>Últimos 30 días</Text>
       {VITALES.map(v => {

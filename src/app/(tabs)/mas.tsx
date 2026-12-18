@@ -44,6 +44,7 @@ export default function Mas() {
         <Fila icono="heart-outline" texto="Apple Salud" detalle={datos.ajustes.saludActiva ? 'Conectada' : 'Apagada'} alPresionar={() => router.push('/salud')} />
         <Fila icono="notifications-outline" texto="Notificaciones" alPresionar={() => router.push('/notificaciones')} />
         <Fila icono="moon-outline" texto="Sueño" alPresionar={() => router.push('/sueno')} />
+        <Fila icono="pause-circle-outline" texto="Modo pausa" detalle={datos.pausa ? 'Activo' : 'Enfermo, lesión, viaje'} alPresionar={() => router.push('/pausa')} />
         <Fila icono="walk-outline" texto="Actividad y entrenamientos" alPresionar={() => router.push('/actividad')} />
         <Fila
           icono="speedometer-outline"
