@@ -172,7 +172,7 @@ export default function Entrenar() {
       router.replace({ pathname: '/sesion', params: { id: cerrada.id, records: records.join('|') } });
     };
     if (pendientes) {
-      Alert.alert('Terminar entrenamiento', `Hay ${pendientes} series sin marcar; no se van a guardar.`, [
+      Alert.alert('Terminar entrenamiento', pendientes === 1 ? 'Hay 1 serie sin marcar; no se va a guardar.' : `Hay ${pendientes} series sin marcar; no se van a guardar.`, [
         { text: 'Seguir entrenando', style: 'cancel' },
         { text: 'Terminar', onPress: confirmar },
       ]);
@@ -203,7 +203,7 @@ export default function Entrenar() {
           />
           <View style={[s.fila, { justifyContent: 'space-between' }]}>
             <Text style={s.suave}>Tiempo {reloj(transcurrido)}</Text>
-            <Text style={s.suave}>{hechas} series hechas</Text>
+            <Text style={s.suave}>{hechas} {hechas === 1 ? 'serie hecha' : 'series hechas'}</Text>
           </View>
         </Tarjeta>
 

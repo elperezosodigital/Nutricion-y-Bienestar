@@ -53,6 +53,11 @@ export async function pedirConsejos(datos: unknown): Promise<Consejos> {
     body: JSON.stringify(datos),
   });
   const cuerpo = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(cuerpo.error ?? `Error ${r.status}`);
+  if (!r.ok || !Array.isArray(cuerpo.consejos)) {
+    // Un Worker viejo sin la ruta /entrenador contesta como si fuera una comida.
+    if (r.status === 400 || r.status === 404 || (r.ok && !Array.isArray(cuerpo.consejos)))
+      throw new Error('El servicio de IA todavía no tiene el entrenador. Hay que volver a publicar el Worker.');
+    throw new Error(cuerpo.error ?? `Error ${r.status}`);
+  }
   return cuerpo as Consejos;
 }

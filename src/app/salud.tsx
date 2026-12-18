@@ -2,7 +2,7 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { Boton, Interruptor, s, Tarjeta } from '../components/ui';
 import { salud } from '../lib/salud';
-import { useSincronizarSalud } from '../lib/sincronizarSalud';
+import { PERMISOS_SALUD, useSincronizarSalud } from '../lib/sincronizarSalud';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
@@ -19,7 +19,7 @@ export default function Salud() {
     }
     try {
       await salud.pedirPermisos();
-      guardarAjustes({ saludActiva: true });
+      guardarAjustes({ saludActiva: true, permisosSalud: PERMISOS_SALUD });
     } catch {
       Alert.alert('Apple Salud', 'No se pudo pedir el permiso. Revisalo en Ajustes > Salud > Acceso a datos.');
     }
@@ -60,7 +60,7 @@ export default function Salud() {
             <Text style={[s.texto, { fontWeight: '600' }]}>Guardar entrenos de gym en Salud</Text>
             <Text style={s.suave}>Cada sesión terminada aparece en Fitness como entrenamiento de pesas. Dejalo apagado si ya grabás el entreno en el reloj, para no duplicarlo.</Text>
           </View>
-          <Interruptor value={guardarEntrenosEnSalud} onValueChange={v => guardarAjustes({ guardarEntrenosEnSalud: v })} disabled={!disponible || !saludActiva} />
+          <Interruptor value={guardarEntrenosEnSalud} onValueChange={async v => { if (v) await salud.pedirPermisos().catch(() => false); guardarAjustes({ guardarEntrenosEnSalud: v }); }} disabled={!disponible || !saludActiva} />
         </View>
       </Tarjeta>
 

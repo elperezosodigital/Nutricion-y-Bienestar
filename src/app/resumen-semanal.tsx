@@ -22,7 +22,8 @@ export default function ResumenSemanal() {
     return dia === 1 ? sumarDias(h, -1) : domingoDe(h);
   }, []);
   const [hasta, setHasta] = useState(base);
-  const sem = useMemo(() => resumenSemana(datos, hasta > hoy() ? hoy() : hasta), [datos, hasta]);
+  const fin = hasta > hoy() ? hoy() : hasta;
+  const sem = useMemo(() => resumenSemana(datos, fin, sumarDias(hasta, -6)), [datos, fin, hasta]);
   const { actual: a, anterior: b } = sem;
 
   const filas: Fila[] = [
@@ -42,7 +43,7 @@ export default function ResumenSemanal() {
           <Ionicons name="chevron-back" size={22} color={colores.texto} />
         </Pressable>
         <Text style={[s.texto, { fontWeight: '700', fontSize: 17 }]}>
-          {fechaCorta(sem.desde)} – {fechaCorta(hasta)}
+          {fechaCorta(sem.desde)} – {fechaCorta(fin)}
         </Text>
         <Pressable hitSlop={10} disabled={hasta >= base} onPress={() => setHasta(sumarDias(hasta, 7))}>
           <Ionicons name="chevron-forward" size={22} color={hasta >= base ? colores.tarjetaAlta : colores.texto} />

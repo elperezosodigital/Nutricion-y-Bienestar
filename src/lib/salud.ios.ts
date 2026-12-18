@@ -95,7 +95,7 @@ async function entrenamientos(fecha: string): Promise<Entrenamiento[]> {
   const lista = await queryWorkoutSamples({ limit: 0, filter: { date: rangoDia(fecha) } });
   return lista.map(w => ({
     tipo: nombreActividad(w.workoutActivityType),
-    minutos: Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1)),
+    minutos: Math.max(1, Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1))),
     kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
     inicio: w.startDate.toISOString(),
   }));
@@ -117,7 +117,7 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
         tipo: nombreActividad(w.workoutActivityType),
         inicio: w.startDate.toISOString(),
         fin: w.endDate.toISOString(),
-        minutos: Math.round(segundos / 60),
+        minutos: Math.max(1, Math.round(segundos / 60)),
         kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
         distanciaKm: dist && dist > 0 ? Math.round(dist * 100) / 100 : null,
         fcPromedio: fc?.averageQuantity ? Math.round(fc.averageQuantity.quantity) : null,

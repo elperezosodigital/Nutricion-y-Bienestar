@@ -146,7 +146,8 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
     return max(0, Int(finDescanso.timeIntervalSinceNow.rounded(.up)))
   }
 
-  func permisos() async {
+  /// Todo lo que el reloj lee y escribe en Salud, para pedirlo en una sola hoja.
+  nonisolated static var tiposLeer: Set<HKObjectType> {
     var leer: Set<HKObjectType> = [
       HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned), HKQuantityType(.distanceWalkingRunning),
       HKQuantityType(.distanceCycling), HKQuantityType(.distanceSwimming), HKQuantityType(.swimmingStrokeCount),
@@ -154,9 +155,17 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
       HKQuantityType(.runningGroundContactTime), HKObjectType.workoutType(), HKObjectType.activitySummaryType(),
     ]
     leer.insert(HKSeriesType.workoutRoute())
-    let escribir: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.activeEnergyBurned),
-                                        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling), HKQuantityType(.distanceSwimming)]
-    try? await store.requestAuthorization(toShare: escribir, read: leer)
+    return leer
+  }
+
+  nonisolated static var tiposEscribir: Set<HKSampleType> {
+    [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.activeEnergyBurned),
+     HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling), HKQuantityType(.distanceSwimming)]
+  }
+
+  func permisos() async {
+    // Si ya se pidió al abrir la app, esto no vuelve a mostrar nada.
+    try? await store.requestAuthorization(toShare: Self.tiposEscribir, read: Self.tiposLeer)
   }
 
   func empezar(_ t: TipoEntreno) async {
@@ -222,7 +231,7 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
       if desnivelM > 0 { meta[HKMetadataKeyElevationAscended] = HKQuantity(unit: .meter(), doubleValue: desnivelM) }
       try await builder.addMetadata(meta)
       if let w = try await builder.finishWorkout(), let ruta {
-        try? await ruta.finishRoute(with: w, metadata: nil)
+        _ = try? await ruta.finishRoute(with: w, metadata: nil)
       }
       resumen = textoResumen()
     } catch {
@@ -250,10 +259,10 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
   }
 
   private func textoResumen() -> String {
-    var partes = ["\(Int(segundos / 60)) min", "\(Int(kcal)) kcal"]
+    var partes = [segundos < 60 ? "\(Int(segundos)) s" : "\(Int(segundos / 60)) min", "\(Int(kcal)) kcal"]
     if distanciaM > 0 { partes.append(String(format: "%.2f km", distanciaM / 1000)) }
     if pulsoPromedio > 0 { partes.append("\(Int(pulsoPromedio)) lpm prom.") }
-    if series > 0 { partes.append("\(series) series") }
+    if series > 0 { partes.append(series == 1 ? "1 serie" : "\(series) series") }
     return "Guardado: " + partes.joined(separator: " · ")
   }
 

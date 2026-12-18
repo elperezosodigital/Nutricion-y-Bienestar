@@ -36,10 +36,11 @@ export function domingoDe(fecha: string): string {
 }
 
 const fmt = (n: number) => n.toLocaleString('es-CR');
+const veces = (n: number) => (n === 1 ? '1 vez' : `${n} veces`);
 
 /** Resumen de los 7 días que terminan en `hasta`, contra los 7 anteriores, con logros y pendientes. */
-export function resumenSemana(d: Datos, hasta: string): Semana {
-  const desde = sumarDias(hasta, -6);
+export function resumenSemana(d: Datos, hasta: string, desdeFijo?: string): Semana {
+  const desde = desdeFijo ?? sumarDias(hasta, -6);
   const dias = resumenesDiarios(d, desde, hasta);
   const actual = estadisticas(dias);
   const anterior = estadisticas(resumenesDiarios(d, sumarDias(desde, -7), sumarDias(desde, -1)));
@@ -83,8 +84,8 @@ export function resumenSemana(d: Datos, hasta: string): Semana {
   // Logros y pendientes en palabras simples.
   const { logros, pendientes } = s;
   if (records.length) logros.push(`Récord en ${records.slice(0, 3).join(', ')}${records.length > 3 ? ` y ${records.length - 3} más` : ''}.`);
-  if (s.entrenos > s.entrenosAntes) logros.push(`Entrenaste ${s.entrenos} veces, ${s.entrenos - s.entrenosAntes} más que la semana pasada.`);
-  else if (s.entrenos && s.entrenos < s.entrenosAntes) pendientes.push(`Entrenaste ${s.entrenos} veces, ${s.entrenosAntes - s.entrenos} menos que la semana pasada.`);
+  if (s.entrenos > s.entrenosAntes) logros.push(`Entrenaste ${veces(s.entrenos)}, ${s.entrenos - s.entrenosAntes} más que la semana pasada.`);
+  else if (s.entrenos && s.entrenos < s.entrenosAntes) pendientes.push(`Entrenaste ${veces(s.entrenos)}, ${s.entrenosAntes - s.entrenos} menos que la semana pasada.`);
   else if (!s.entrenos) pendientes.push('No hubo entrenos esta semana.');
   if (s.volumenAntes && s.volumenKg > s.volumenAntes * 1.05) logros.push(`Levantaste ${fmt(s.volumenKg - s.volumenAntes)} kg más de volumen.`);
   if (s.diasMoverCerrado >= 5) logros.push(`Cerraste el anillo de Moverse ${s.diasMoverCerrado} de 7 días.`);

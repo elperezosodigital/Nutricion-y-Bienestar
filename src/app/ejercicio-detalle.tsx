@@ -47,7 +47,9 @@ export default function EjercicioDetalle() {
           <Tarjeta estilo={{ gap: 6 }}>
             <MiniLinea valores={hist.map(h => h.unoRM)} color={colores.proteina} alto={110} ancho={ancho} puntos />
             <Text style={s.suave}>
-              {fechaCorta(hist[0].fecha)}: {fmtKg(hist[0].unoRM)} kg → {fechaCorta(hist[hist.length - 1].fecha)}: {fmtKg(hist[hist.length - 1].unoRM)} kg
+              {hist.length > 1
+                ? `${fechaCorta(hist[0].fecha)}: ${fmtKg(hist[0].unoRM)} kg → ${fechaCorta(hist[hist.length - 1].fecha)}: ${fmtKg(hist[hist.length - 1].unoRM)} kg`
+                : 'Con dos sesiones o más se ve cómo vas subiendo.'}
             </Text>
           </Tarjeta>
 

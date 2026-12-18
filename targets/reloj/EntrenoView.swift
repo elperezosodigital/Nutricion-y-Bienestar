@@ -144,6 +144,7 @@ struct ZonasView: View {
 
 struct Controles: View {
   @EnvironmentObject var entreno: EntrenoEnVivo
+  @State private var confirmarFin = false
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -173,11 +174,15 @@ struct Controles: View {
           }
           .tint(.yellow)
           Button {
-            Task { await entreno.terminar() }
+            confirmarFin = true
           } label: {
             Image(systemName: "xmark")
           }
           .tint(rojo)
+          .confirmationDialog("¿Terminar el entreno?", isPresented: $confirmarFin) {
+            Button("Terminar y guardar", role: .destructive) { Task { await entreno.terminar() } }
+            Button("Seguir", role: .cancel) {}
+          }
         }
       }
     }

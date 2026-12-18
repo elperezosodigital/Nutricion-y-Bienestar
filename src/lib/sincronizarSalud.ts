@@ -6,6 +6,9 @@ import { salud } from './salud';
 import { useDatos } from './store';
 import type { DiaSalud } from './types';
 
+/** Subir este número cuando la app pida tipos nuevos de Salud: se vuelve a pedir permiso a quien ya la tenía conectada. */
+export const PERMISOS_SALUD = 2;
+
 /** Días de Salud que se vuelven a leer cada vez que se abre la app. */
 const DIAS_RECIENTES = 14;
 
@@ -15,7 +18,7 @@ const DIAS_RECIENTES = 14;
  * y los pesajes de los últimos 90 días (báscula Wyze u otra).
  */
 export function useSincronizarSalud() {
-  const { listo, datos, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, guardarFitness } = useDatos();
+  const { listo, datos, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, guardarFitness } = useDatos();
   // La primera vez se copian 180 días de entrenamientos; después, los últimos 14.
   const diasEntrenos = datos.entrenosReloj.length ? DIAS_RECIENTES : 180;
   // Anillos y métricas: la primera vez un año (para las tendencias), después 14 días.
@@ -25,6 +28,10 @@ export function useSincronizarSalud() {
   const sincronizar = useCallback(async () => {
     if (!activa) return;
     try {
+      if ((datos.ajustes.permisosSalud ?? 1) < PERMISOS_SALUD) {
+        await salud.pedirPermisos();
+        guardarAjustes({ permisosSalud: PERMISOS_SALUD });
+      }
       const fechas = Array.from({ length: DIAS_RECIENTES }, (_, i) => sumarDias(hoy(), -i));
       const dias = await Promise.all(fechas.map(f => salud.leerDia(f)));
       const mapa: Record<string, DiaSalud> = {};
@@ -37,7 +44,7 @@ export function useSincronizarSalud() {
     } catch {
       // Sin permisos o sin datos: la app sigue con lo anotado a mano.
     }
-  }, [activa, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness]);
+  }, [activa, datos.ajustes.permisosSalud, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness]);
 
   useEffect(() => {
     sincronizar();

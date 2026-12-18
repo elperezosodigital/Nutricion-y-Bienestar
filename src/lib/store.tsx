@@ -68,6 +68,8 @@ export interface Ajustes {
   gyms: PerfilGym[];
   /** Último lugar elegido al empezar una rutina. */
   gymActual: string;
+  /** Versión de la lista de permisos de Salud que ya se pidió. */
+  permisosSalud?: number;
   /** Últimos consejos del entrenador con IA. */
   ultimoConsejo: (Consejos & { fecha: string }) | null;
 }
