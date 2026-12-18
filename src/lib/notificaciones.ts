@@ -41,7 +41,7 @@ export async function avisarFinDescanso(fin: number | null, ejercicio: string, a
   if (!fin || !activo || fin <= Date.now() + 2000) return;
   await Notifications.scheduleNotificationAsync({
     identifier: 'descanso',
-    content: { title: 'Terminó el descanso', body: `Siguiente serie: ${ejercicio}`, sound: true },
+    content: { title: 'Terminó el descanso', body: `Siguiente serie: ${ejercicio}`, sound: true, data: { ruta: '/entrenar' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fin },
   });
 }

@@ -13,11 +13,11 @@ export function useAvisos() {
   datosRef.current = datos;
   const { avisos, avisosPedidos, diaCheckin } = datos.ajustes;
 
-  // La primera vez que se abre con un perfil hecho, se pide el permiso.
+  // La primera vez que se abre la app se pide el permiso (una sola vez).
   useEffect(() => {
-    if (!listo || avisosPedidos || Platform.OS === 'web' || !datos.perfil.nombre) return;
+    if (!listo || avisosPedidos || Platform.OS === 'web') return;
     pedirPermisoAvisos().finally(() => guardarAjustes({ avisosPedidos: true }));
-  }, [listo, avisosPedidos, datos.perfil.nombre, guardarAjustes]);
+  }, [listo, avisosPedidos, guardarAjustes]);
 
   // Reprogramar cuando cambian comidas, pesajes o ajustes (agrupado para no hacerlo en cada tecla).
   useEffect(() => {
