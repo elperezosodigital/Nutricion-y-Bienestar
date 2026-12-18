@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { nuevoId } from './fechas';
-import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, Pesaje, Rutina, Sesion } from './types';
+import type { Consejos } from './ia';
+import type { Alimento, Checkin, DiaFitness, DiaSalud, Ejercicio, EjercicioRutina, EjercicioSesion, SerieHecha, Entrada, EntrenoReloj, Medida, Perfil, PerfilGym, Pesaje, Rutina, Sesion } from './types';
 
 const CLAVE = 'nutriduo:v1';
 
@@ -63,6 +64,12 @@ export interface Ajustes {
   guardarEntrenosEnSalud: boolean;
   /** Subir o bajar la meta del día según el entreno. */
   metaSegunEntreno: boolean;
+  /** Lugares de entreno con su equipo disponible. */
+  gyms: PerfilGym[];
+  /** Último lugar elegido al empezar una rutina. */
+  gymActual: string;
+  /** Últimos consejos del entrenador con IA. */
+  ultimoConsejo: (Consejos & { fecha: string }) | null;
 }
 
 export const PERFIL_INICIAL: Perfil = {
@@ -91,6 +98,12 @@ const VACIO: Datos = {
     panel: (Object.keys(SECCIONES_PANEL) as SeccionPanel[]).map(clave => ({ clave, visible: true })),
     guardarEntrenosEnSalud: false,
     metaSegunEntreno: true,
+    gyms: [
+      { id: 'mi-gym', nombre: 'Mi gym', equipos: ['barra', 'mancuernas', 'maquina', 'polea', 'pesoCorporal', 'kettlebell', 'banda', 'cardio'], sinMaquinas: [] },
+      { id: 'viaje', nombre: 'Viajando', equipos: ['mancuernas', 'pesoCorporal', 'banda', 'cardio'], sinMaquinas: [], viaje: true },
+    ],
+    gymActual: 'mi-gym',
+    ultimoConsejo: null,
   },
   checkins: [],
   diasExcluidos: [],
@@ -133,7 +146,7 @@ interface Acciones {
   guardarRutina: (r: Rutina) => void;
   borrarRutina: (id: string) => void;
   /** Empieza un entrenamiento, vacío o desde una rutina. */
-  empezarSesion: (rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }) => void;
+  empezarSesion: (rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }, lugar?: string) => void;
   cambiarSesionActiva: (cambio: (s: Sesion) => Sesion) => void;
   /** Guarda la sesión (ya cerrada con cerrarSesion) y deja de estar en curso. */
   terminarSesion: (terminada: Sesion) => void;
@@ -296,11 +309,11 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
 
   const borrarRutina = useCallback((id: string) => setDatos(d => ({ ...d, rutinas: d.rutinas.filter(x => x.id !== id) })), []);
 
-  const empezarSesion = useCallback((rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }) => {
+  const empezarSesion = useCallback((rutina: Rutina | null, plan: (er: EjercicioRutina) => { series: SerieHecha[]; sugerencia?: string }, lugar?: string) => {
     const ahora = new Date();
     const fecha = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
     const ejercicios: EjercicioSesion[] = (rutina?.ejercicios ?? []).map(er => ({ ejercicioId: er.ejercicioId, descansoSeg: er.descansoSeg, ...plan(er) }));
-    const nueva: Sesion = { id: nuevoId(), fecha, inicio: ahora.toISOString(), fin: null, nombre: rutina?.nombre ?? 'Entrenamiento libre', rutinaId: rutina?.id ?? null, ejercicios, finDescanso: null };
+    const nueva: Sesion = { id: nuevoId(), fecha, inicio: ahora.toISOString(), fin: null, nombre: rutina?.nombre ?? 'Entrenamiento libre', rutinaId: rutina?.id ?? null, ejercicios, finDescanso: null, ...(lugar ? { lugar } : {}) };
     setDatos(d => ({ ...d, sesionActiva: nueva }));
   }, []);
 

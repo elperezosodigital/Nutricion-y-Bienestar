@@ -32,3 +32,27 @@ export async function estimarComida(entrada: { texto?: string; imagen?: string; 
   if (!r.ok) throw new Error(cuerpo.error ?? `Error ${r.status}`);
   return cuerpo as Estimacion;
 }
+
+export interface Consejo {
+  area: 'comida' | 'entreno' | 'descanso' | 'cuerpo';
+  titulo: string;
+  detalle: string;
+}
+
+export interface Consejos {
+  resumen: string;
+  consejos: Consejo[];
+}
+
+/** Consejos del entrenador con IA a partir de los números de la semana (sin nombre ni fotos). */
+export async function pedirConsejos(datos: unknown): Promise<Consejos> {
+  if (!iaDisponible()) throw new Error('La IA todavía no está configurada.');
+  const r = await fetch(`${URL_IA.replace(/\/$/, '')}/entrenador`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-nutriduo-clave': CLAVE_IA },
+    body: JSON.stringify(datos),
+  });
+  const cuerpo = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(cuerpo.error ?? `Error ${r.status}`);
+  return cuerpo as Consejos;
+}

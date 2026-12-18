@@ -55,7 +55,9 @@ export default function EjercicioInicio() {
   const historial = useMemo(() => historialCompleto(datos), [datos]);
 
   const empezar = (r: Rutina | null) => {
-    if (!datos.sesionActiva) empezarSesion(r, planificador(datos));
+    if (datos.sesionActiva) return router.push('/entrenar');
+    if (r && r.ejercicios.length) return router.push({ pathname: '/preparar', params: { id: r.id } });
+    empezarSesion(r, planificador(datos));
     router.push('/entrenar');
   };
 

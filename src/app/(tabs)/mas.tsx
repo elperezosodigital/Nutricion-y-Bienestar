@@ -52,6 +52,10 @@ export default function Mas() {
         <Fila icono="scale-outline" texto="Peso en báscula" alPresionar={() => router.push('/pesaje')} />
         <Fila icono="barbell-outline" texto="Ejercicio y gym" alPresionar={() => router.push('/ejercicio')} />
         <Fila icono="trending-up-outline" texto="Progreso" alPresionar={() => router.push('/progreso')} />
+        <Fila icono="pulse-outline" texto="Actividad y anillos" alPresionar={() => router.push('/actividad')} />
+        <Fila icono="chatbubbles-outline" texto="Entrenador con IA" alPresionar={() => router.push('/entrenador')} />
+        <Fila icono="newspaper-outline" texto="Resumen de la semana" alPresionar={() => router.push('/resumen-semanal')} />
+        <Fila icono="git-commit-outline" texto="Antes y después" alPresionar={() => router.push('/linea-tiempo')} />
         <Fila icono="body-outline" texto="Medidas y fotos de progreso" alPresionar={() => router.push('/medidas')} />
         <Fila icono="list-outline" texto="Datos de nutrición por día" alPresionar={() => router.push('/dias')} />
         <Fila icono="grid-outline" texto="Personalizar el Panel" alPresionar={() => router.push('/personalizar-panel')} />

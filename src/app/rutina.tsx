@@ -4,7 +4,6 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 
 import { Boton, s, Tarjeta } from '../components/ui';
 import { buscarEjercicio } from '../lib/ejercicios';
-import { planificador } from '../lib/planificar';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { EjercicioRutina, Rutina } from '../lib/types';
@@ -30,7 +29,7 @@ function Contador({ etiqueta, valor, alCambiar, min = 0, paso = 1, formato }: { 
 
 export default function EditarRutina() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { datos, guardarRutina, borrarRutina, empezarSesion } = useDatos();
+  const { datos, guardarRutina, borrarRutina } = useDatos();
   const r = datos.rutinas.find(x => x.id === id);
   if (!r) return <View style={s.pantalla} />;
 
@@ -101,10 +100,7 @@ export default function EditarRutina() {
       {r.ejercicios.length && !datos.sesionActiva ? (
         <Boton
           texto="Empezar esta rutina"
-          alPresionar={() => {
-            empezarSesion(r, planificador(datos));
-            router.replace('/entrenar');
-          }}
+          alPresionar={() => router.replace({ pathname: '/preparar', params: { id: r.id } })}
         />
       ) : null}
       <Pressable onPress={borrar} style={{ alignItems: 'center', padding: 12 }}>

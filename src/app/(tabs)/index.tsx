@@ -260,6 +260,15 @@ export default function Panel() {
         </Pressable>
       ) : null}
 
+      {[0, 1].includes(desdeFecha(hoy()).getDay()) && datos.entradas.length > 0 ? (
+        <Pressable onPress={() => router.push('/resumen-semanal')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.carbos }}>
+            <Text style={[s.texto, { flex: 1 }]}>Tu resumen de la semana está listo</Text>
+            <Text style={{ color: colores.carbos, fontWeight: '600' }}>Ver</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
+
       {dosColumnas ? (
         <View style={[s.fila, { alignItems: 'flex-start', gap: 16 }]}>
           {[0, 1].map(col => (

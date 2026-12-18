@@ -113,3 +113,16 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 - **Pesas**: botón "Serie hecha" con descanso y vibración; en watchOS 11 se puede presionar con el **doble toque**.
 - **Botón de Acción** (Ultra): Ajustes del reloj › Botón de Acción › Entreno › NutriDúo, y elegir el tipo de entreno.
 - Al terminar se guarda en Apple Salud con su ruta y el iPhone lo copia a Ejercicio (con series, desnivel y potencia).
+
+## Mi gym y modo viaje
+
+Al empezar una rutina, NutriDúo pregunta dónde entrenás (Mi gym, Viajando u otro lugar) y qué equipo y máquinas hay.
+Lo que falte se cambia por el ejercicio más parecido del mismo músculo con el equipo disponible. La rutina guardada no cambia.
+Cada lugar recuerda sus máquinas para la próxima vez.
+
+## Entrenador con IA y resumen del domingo
+
+- **Resumen de la semana** (Más › Resumen de la semana; aparece en el Panel domingo y lunes): lo que mejoró, lo que falta y la comparación con la semana anterior.
+- **Entrenador** (Más › Entrenador con IA): recuperación de hoy, la rutina que toca con los pesos sugeridos y consejos de la IA.
+  La app manda al Worker (`/entrenador`) solo los números de la semana, sin nombre ni fotos.
+  Después de actualizar `worker/src/index.ts` hay que volver a publicar el Worker: `cd worker && npx wrangler deploy`.

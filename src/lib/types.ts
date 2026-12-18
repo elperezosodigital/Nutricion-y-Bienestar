@@ -176,6 +176,8 @@ export interface Sesion {
   rutinaId: string | null;
   ejercicios: EjercicioSesion[];
   nota?: string;
+  /** Dónde se entrenó (nombre del perfil de gym), si se eligió. */
+  lugar?: string;
   /** Hora (ms) en que termina el descanso en curso. */
   finDescanso?: number | null;
 }
@@ -232,4 +234,15 @@ export interface DiaFitness {
   respiracion: number | null;
   /** Temperatura de la muñeca al dormir, °C. */
   tempMuneca: number | null;
+}
+
+/** Un lugar donde se entrena y el equipo que tiene (mi gym, hotel, casa). */
+export interface PerfilGym {
+  id: string;
+  nombre: string;
+  /** Tipos de equipo que hay. */
+  equipos: Equipo[];
+  /** Ids de ejercicios de máquina o polea que NO están en este lugar. */
+  sinMaquinas: string[];
+  viaje?: boolean;
 }
