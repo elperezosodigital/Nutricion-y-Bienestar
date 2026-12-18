@@ -161,7 +161,9 @@ struct Controles: View {
             }
             .tint(verde)
             .dobleToque()
-            Text("Doble toque: juntá índice y pulgar").font(.caption2).foregroundStyle(.secondary)
+            if tieneDobleToque {
+              Text("Doble toque: juntá índice y pulgar").font(.caption2).foregroundStyle(.secondary)
+            }
           }
         } else {
           Text(reloj(entreno.segundos)).font(.title2.monospacedDigit()).foregroundStyle(.yellow)
@@ -215,3 +217,14 @@ struct AjustesEntreno: View {
     .navigationTitle("Ajustes de entreno")
   }
 }
+
+/// El doble toque existe desde Apple Watch Series 9 y Ultra 2 (modelos "Watch7,x" o más nuevos) con watchOS 11.
+let tieneDobleToque: Bool = {
+  guard #available(watchOS 11.0, *) else { return false }
+  var info = utsname()
+  uname(&info)
+  let modelo = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
+  // En el simulador no hay modelo real: se muestra.
+  guard modelo.hasPrefix("Watch"), let mayor = Int(modelo.dropFirst(5).prefix(while: { $0 != "," })) else { return true }
+  return mayor >= 7
+}()
