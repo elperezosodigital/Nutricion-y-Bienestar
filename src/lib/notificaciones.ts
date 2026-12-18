@@ -6,7 +6,8 @@ import { Platform } from 'react-native';
 
 import { AVISOS_INICIALES, type AjustesAvisos } from './avisosTipos';
 import { aFecha, hoy, sumarDias } from './fechas';
-import { nubeDisponible, perfilPareja, resumenesDe, sesionActual } from './nube';
+import { animosRecibidos, nubeDisponible, perfilPareja, resumenesDe, sesionActual } from './nube';
+import { ANIMOS } from './pareja';
 import type { Ajustes, Datos } from './store';
 
 export { AVISOS_INICIALES, type AjustesAvisos };
@@ -127,6 +128,7 @@ export async function reprogramarAvisos(d: Datos) {
 
 const TAREA_PAREJA = 'nutriduo-pareja';
 const CLAVE_AVISADO = 'nutriduo:pareja-avisado';
+const CLAVE_ANIMOS = 'nutriduo:animos-vistos';
 
 /** Si la pareja cerró hoy el anillo de Moverse (o los tres), avisa una sola vez por día. */
 export async function revisarAnillosPareja(): Promise<void> {
@@ -139,6 +141,18 @@ export async function revisarAnillosPareja(): Promise<void> {
   const yo = await perfilPareja(sesion.user.id);
   if (!yo?.pareja_id) return;
   const pareja = await perfilPareja(yo.pareja_id);
+  const nombreP = pareja?.nombre || 'Tu pareja';
+  // Ánimos nuevos
+  const vistos = Number((await AsyncStorage.getItem(CLAVE_ANIMOS)) ?? '0');
+  const nuevos = (await animosRecibidos(yo.id, aFecha(new Date(Date.now() - 2 * 86400e3)))).filter(a => a.id > vistos);
+  if (nuevos.length) {
+    await AsyncStorage.setItem(CLAVE_ANIMOS, String(Math.max(...nuevos.map(a => a.id))));
+    const a = ANIMOS.find(x => x.tipo === nuevos[0].tipo) ?? ANIMOS[0];
+    await Notifications.scheduleNotificationAsync({
+      content: { title: `${a.emoji} ${nombreP}: ${a.texto}`, body: 'Te mandó ánimos en NutriDúo.', data: { ruta: '/pareja' } },
+      trigger: null,
+    });
+  }
   const h = aFecha(new Date());
   const [dia] = await resumenesDe(yo.pareja_id, h, h);
   if (!dia?.mover || !dia.moverMeta || dia.mover < dia.moverMeta) return;

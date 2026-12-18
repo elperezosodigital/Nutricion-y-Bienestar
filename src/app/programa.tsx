@@ -7,6 +7,7 @@ import { gastoInicial, metaDiaria } from '../lib/calculos';
 import { calcularResumen } from '../lib/resumen';
 import { useDatos } from '../lib/store';
 import type { Dieta, NivelProteina, Objetivo, Perfil } from '../lib/types';
+import { desdeUnidad, enUnidad, peso, unidadPrincipal } from '../lib/unidades';
 
 const PASOS = ['Meta', 'Dieta', 'Proteína', 'Listo'] as const;
 
@@ -14,7 +15,8 @@ export default function Programa() {
   const { datos, guardarPerfil } = useDatos();
   const [p, setP] = useState<Perfil>(datos.perfil);
   const [paso, setPaso] = useState(0);
-  const [pesoMeta, setPesoMeta] = useState(p.pesoMetaKg ? String(p.pesoMetaKg) : '');
+  const u = unidadPrincipal();
+  const [pesoMeta, setPesoMeta] = useState(p.pesoMetaKg ? String(Math.round(enUnidad(p.pesoMetaKg) * 10) / 10).replace('.', ',') : '');
   const r = calcularResumen(datos);
   const kg = r.pesoTendenciaKg ?? r.pesoActual ?? 70;
   const gasto = r.gastoPorDatos ? r.gasto : Math.round(gastoInicial(p, kg));
@@ -23,7 +25,7 @@ export default function Programa() {
   const fijar = <K extends keyof Perfil>(k: K, v: Perfil[K]) => setP(x => ({ ...x, [k]: v }));
 
   const terminar = () => {
-    const n = Number(pesoMeta.replace(',', '.'));
+    const n = Math.round(desdeUnidad(Number(pesoMeta.replace(',', '.'))) * 100) / 100;
     guardarPerfil({ ...p, pesoMetaKg: Number.isFinite(n) && n > 0 ? n : null });
     router.back();
   };
@@ -44,7 +46,7 @@ export default function Programa() {
           ))}
           {p.objetivo !== 'mantener' ? (
             <>
-              <Campo etiqueta="Peso meta" unidad="kg" keyboardType="decimal-pad" value={pesoMeta} onChangeText={setPesoMeta} />
+              <Campo etiqueta="Peso meta" unidad={u} keyboardType="decimal-pad" value={pesoMeta} onChangeText={setPesoMeta} />
               <Text style={s.tituloSeccion}>Ritmo semanal</Text>
               {[
                 [0.25, 'Suave'],
@@ -52,7 +54,7 @@ export default function Programa() {
                 [0.75, 'Rápido'],
                 [1, 'Muy rápido'],
               ].map(([v, t]) => (
-                <Opcion key={v} titulo={`${t}: ${v} % del peso`} detalle={`${((Number(v) / 100) * kg).toFixed(2)} kg por semana`} activa={p.ritmoPct === v} alPresionar={() => fijar('ritmoPct', Number(v))} />
+                <Opcion key={v} titulo={`${t}: ${v} % del peso`} detalle={`${peso((Number(v) / 100) * kg, { dec: 2 })} por semana`} activa={p.ritmoPct === v} alPresionar={() => fijar('ritmoPct', Number(v))} />
               ))}
             </>
           ) : null}

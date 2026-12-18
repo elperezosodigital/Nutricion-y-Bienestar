@@ -1,4 +1,5 @@
 import type { Ejercicio, EjercicioSesion, Equipo, GrupoMuscular, Sesion } from './types';
+import { peso } from './unidades';
 
 export const GRUPOS: Record<GrupoMuscular, string> = {
   pecho: 'Pecho',
@@ -166,7 +167,8 @@ export function unoRM(kg: number, reps: number): number {
   return reps === 1 ? kg : kg * (1 + reps / 30);
 }
 
-export const seriesHechas = (ej: EjercicioSesion) => ej.series.filter(x => x.hecha);
+/** Series que cuentan para volumen y récords (los calentamientos no). */
+export const seriesHechas = (ej: EjercicioSesion) => ej.series.filter(x => x.hecha && x.tipo !== 'calentamiento');
 
 export function volumenEjercicio(ej: EjercicioSesion): number {
   return seriesHechas(ej).reduce((t, x) => t + x.kg * x.reps, 0);
@@ -250,7 +252,7 @@ export function cruzaCon<T extends { inicio: string; fin: string }>(ses: Sesion,
   return solape > 5 * 60000 ? mejor : null;
 }
 
-export const textoSerie = (x: { kg: number; reps: number }) => (x.kg > 0 ? `${fmtKg(x.kg)} kg × ${x.reps}` : `${x.reps} reps`);
+export const textoSerie = (x: { kg: number; reps: number }) => (x.kg > 0 ? `${peso(x.kg)} × ${x.reps}` : `${x.reps} reps`);
 export const fmtKg = (kg: number) => (Math.round(kg * 10) / 10).toString().replace('.', ',');
 
 /** Cierra una sesión en curso: deja solo las series marcadas y pone la hora de fin. */
@@ -293,7 +295,7 @@ export function planSeries(
     return { series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: previas[i]?.reps ?? er.repsMin, hecha: false })), sugerencia: 'Recuperación baja: repetí lo de la vez pasada, sin subir.' };
   }
   if (todasAlMax && paso > 0) {
-    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${fmtKg(paso)} kg.` };
+    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${peso(paso)}.` };
   }
   return {
     series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: Math.min(er.repsMax, (previas[i]?.reps ?? er.repsMin) + 1), hecha: false })),

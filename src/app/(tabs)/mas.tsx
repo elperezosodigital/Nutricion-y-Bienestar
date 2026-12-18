@@ -25,7 +25,7 @@ function Fila({ icono, texto, detalle, alPresionar }: { icono: Icono; texto: str
 }
 
 export default function Mas() {
-  const { datos, borrarTodo } = useDatos();
+  const { datos, borrarTodo, guardarAjustes } = useDatos();
   const arriba = useSafeAreaInsets().top;
 
   const confirmarBorrado = () =>
@@ -45,7 +45,14 @@ export default function Mas() {
         <Fila icono="notifications-outline" texto="Notificaciones" alPresionar={() => router.push('/notificaciones')} />
         <Fila icono="moon-outline" texto="Sueño" alPresionar={() => router.push('/sueno')} />
         <Fila icono="walk-outline" texto="Actividad y entrenamientos" alPresionar={() => router.push('/actividad')} />
-        <Fila icono="speedometer-outline" texto="Unidades" detalle="kg y g" />
+        <Fila
+          icono="speedometer-outline"
+          texto="Peso"
+          detalle={datos.ajustes.unidadPeso === 'kg' ? 'kg primero, también lb' : 'lb primero, también kg'}
+          alPresionar={() => guardarAjustes({ unidadPeso: datos.ajustes.unidadPeso === 'kg' ? 'lb' : 'kg' })}
+        />
+        <Fila icono="lock-closed-outline" texto="Qué comparto con mi pareja" alPresionar={() => router.push('/privacidad')} />
+        {datos.perfil.sexo === 'mujer' ? <Fila icono="flower-outline" texto="Ciclo menstrual" detalle={datos.ajustes.ciclo.activo ? 'Activo' : 'Apagado'} alPresionar={() => router.push('/ciclo')} /> : null}
       </View>
 
       <TituloSeccion texto="Datos" />
@@ -56,6 +63,7 @@ export default function Mas() {
         <Fila icono="pulse-outline" texto="Actividad y anillos" alPresionar={() => router.push('/actividad')} />
         <Fila icono="chatbubbles-outline" texto="Entrenador con IA" alPresionar={() => router.push('/entrenador')} />
         <Fila icono="newspaper-outline" texto="Resumen de la semana" alPresionar={() => router.push('/resumen-semanal')} />
+        <Fila icono="sparkles-outline" texto="Resumen del año" alPresionar={() => router.push('/anio')} />
         <Fila icono="git-commit-outline" texto="Antes y después" alPresionar={() => router.push('/linea-tiempo')} />
         <Fila icono="body-outline" texto="Medidas y fotos de progreso" alPresionar={() => router.push('/medidas')} />
         <Fila icono="list-outline" texto="Datos de nutrición por día" alPresionar={() => router.push('/dias')} />

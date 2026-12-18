@@ -63,7 +63,37 @@
       ],
       "expo-sharing",
       "@bacons/apple-targets",
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.elperezosodigital.nutriduo",
+          "frequentUpdates": true,
+          "widgets": [
+            {
+              "name": "NutriDuoMacros",
+              "displayName": "NutriDúo",
+              "description": "Calorías y proteína que te faltan hoy.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "NutriDúo usa el micrófono para que digas lo que comiste en vez de escribirlo.",
+          "speechRecognitionPermission": "NutriDúo convierte tu voz en texto para registrar comidas."
+        }
+      ]
     ]
   }
 }

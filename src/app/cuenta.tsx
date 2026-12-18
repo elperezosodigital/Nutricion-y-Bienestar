@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Share, Text, View } from 'react-native';
 
 import { Boton, Campo, s, Tarjeta, TituloSeccion } from '../components/ui';
-import { resumenesDiarios } from '../lib/estadisticas';
+import { resumenesDiarios, soloLoCompartido } from '../lib/estadisticas';
 import { hoy, sumarDias } from '../lib/fechas';
 import {
   cerrarSesion,
@@ -23,7 +23,7 @@ import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
 export default function Cuenta() {
-  const { datos } = useDatos();
+  const { datos, guardarAjustes } = useDatos();
   const [cargando, setCargando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
   const [correo, setCorreo] = useState('');
@@ -45,7 +45,8 @@ export default function Cuenta() {
       const p = await guardarMiPerfil(datos.perfil.nombre);
       setYo(p);
       setPareja(p.pareja_id ? await perfilPareja(p.pareja_id) : null);
-      await subirResumenes(p.id, resumenesDiarios(datos, sumarDias(hoy(), -59), hoy()));
+      if (!!p.pareja_id !== datos.ajustes.parejaUnida) guardarAjustes({ parejaUnida: !!p.pareja_id });
+      await subirResumenes(p.id, soloLoCompartido(datos, resumenesDiarios(datos, sumarDias(hoy(), -59), hoy())));
     } catch (e) {
       Alert.alert('No se pudo conectar', e instanceof Error ? e.message : '');
     } finally {
@@ -86,7 +87,7 @@ export default function Cuenta() {
     return (
       <ScrollView style={s.pantalla} contentContainerStyle={s.contenido} keyboardShouldPersistTaps="handled">
         <Text style={s.suave}>
-          Con una cuenta, vos y tu pareja pueden comparar su progreso. Solo se comparte un resumen por día (calorías, macros, peso tendencia, pasos y sueño); las comidas, fotos y notas se quedan en tu teléfono.
+          Con una cuenta, vos y tu pareja pueden comparar su progreso. Todo empieza privado: tu pareja no ve nada hasta que vos elijas qué compartir, y lo podés cambiar cuando quieras. Las comidas, fotos, síntomas y notas nunca salen de tu teléfono.
         </Text>
         <Campo etiqueta="Correo" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} value={correo} onChangeText={setCorreo} />
         {!enviado ? (
@@ -114,6 +115,7 @@ export default function Cuenta() {
         <Tarjeta estilo={{ gap: 10 }}>
           <Text style={s.texto}>Unido con {pareja.nombre || 'tu pareja'}</Text>
           <Boton texto="Ver comparación" alPresionar={() => router.push('/pareja')} />
+          <Boton texto="Qué comparto" secundario alPresionar={() => router.push('/privacidad')} />
           <Boton
             texto="Separar las cuentas"
             secundario
@@ -138,7 +140,7 @@ export default function Cuenta() {
           <Boton
             texto="Unir"
             deshabilitado={ocupado || codigoPareja.trim().length !== 6}
-            alPresionar={() => intentar(async () => { const nombre = await unirPareja(codigoPareja); Alert.alert('Listo', `Quedaste unido con ${nombre}.`); await cargar(); })}
+            alPresionar={() => intentar(async () => { const nombre = await unirPareja(codigoPareja); await cargar(); router.push('/privacidad'); Alert.alert('Listo', `Quedaste unido con ${nombre}. Ahora elegí qué querés compartir.`); })}
           />
         </Tarjeta>
       )}

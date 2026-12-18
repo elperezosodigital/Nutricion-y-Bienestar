@@ -53,6 +53,40 @@ Si la recuperación de hoy es baja, uno de los consejos es bajar la intensidad h
 Basate solo en los datos; si faltan datos de algo, no inventes y sugerí registrarlo.
 No des consejos médicos ni hables de medicamentos o suplementos. Frases cortas y simples.`;
 
+const Etiqueta = z.object({
+  nombre: z.string(),
+  porcionNombre: z.string(),
+  porcionGramos: z.number(),
+  kcal: z.number(),
+  proteina: z.number(),
+  grasa: z.number(),
+  carbos: z.number(),
+  fibra: z.number().nullable(),
+  azucar: z.number().nullable(),
+  sodioMg: z.number().nullable(),
+  nota: z.string(),
+});
+
+const INSTRUCCIONES_ETIQUETA = `Te dan una o dos fotos de un producto de supermercado (el frente y/o la tabla nutricional), muchas veces de Costa Rica.
+Leé la tabla nutricional y devolvé los valores POR PORCIÓN tal como dice la etiqueta: tamaño de porción en gramos (o ml como gramos),
+kcal, proteína, grasa total, carbohidratos totales, fibra, azúcares y sodio en mg. "nombre" es la marca y el producto como lo diría una persona.
+Si la tabla solo trae valores por 100 g, usá 100 g como porción. Si un dato no se lee, poné null (o 0 en los obligatorios) y explicalo en "nota".
+No inventes valores que no estén en la foto.`;
+
+const Receta = z.object({
+  nombre: z.string(),
+  porciones: z.number(),
+  ingredientes: z.array(
+    z.object({ nombre: z.string(), gramos: z.number(), kcal: z.number(), proteina: z.number(), grasa: z.number(), carbos: z.number() }),
+  ),
+  nota: z.string(),
+});
+
+const INSTRUCCIONES_RECETA = `Te dan el texto de una página de recetas, o la foto de una receta (de un libro o escrita a mano).
+Sacá el nombre de la receta, cuántas porciones rinde y cada ingrediente con su cantidad convertida a gramos
+(una taza de arroz crudo ≈ 185 g, una cucharada de aceite ≈ 14 g, un huevo ≈ 50 g, etc.) y sus kcal y macros para esa cantidad.
+Usá nombres en español de Costa Rica. Si algo es "al gusto" (sal, especias), dejalo fuera. Si no es una receta, devolvé la lista vacía y explicalo en "nota".`;
+
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type TipoImagen = (typeof TIPOS_IMAGEN)[number];
 
@@ -64,7 +98,10 @@ export default {
     if (req.method !== 'POST') return json({ error: 'Usá POST' }, 405);
     if (!env.CLAVE_APP || req.headers.get('x-nutriduo-clave') !== env.CLAVE_APP) return json({ error: 'No autorizado' }, 401);
 
-    if (new URL(req.url).pathname === '/entrenador') return entrenador(req, env);
+    const ruta = new URL(req.url).pathname;
+    if (ruta === '/entrenador') return entrenador(req, env);
+    if (ruta === '/etiqueta') return etiqueta(req, env);
+    if (ruta === '/receta') return receta(req, env);
 
     let entrada: { texto?: string; imagen?: string; tipo?: string };
     try {
@@ -128,4 +165,84 @@ async function entrenador(req: Request, env: Env): Promise<Response> {
     const mensaje = e instanceof Anthropic.APIError ? `Error ${e.status}` : 'Error inesperado';
     return json({ error: mensaje }, 502);
   }
+}
+
+type Imagen = { imagen: string; tipo?: string };
+
+const bloqueImagen = (x: Imagen): Anthropic.Beta.BetaContentBlockParam => ({
+  type: 'image',
+  source: { type: 'base64', media_type: TIPOS_IMAGEN.includes(x.tipo as TipoImagen) ? (x.tipo as TipoImagen) : 'image/jpeg', data: x.imagen },
+});
+
+async function analizar<T extends z.ZodTypeAny>(env: Env, esquema: T, sistema: string, contenido: Anthropic.Beta.BetaContentBlockParam[]) {
+  const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  try {
+    const r = await cliente.beta.messages.parse({
+      model: 'claude-opus-5-5',
+      max_tokens: 6000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: sistema,
+      output_config: { effort: 'low', format: betaZodOutputFormat(esquema) },
+      messages: [{ role: 'user', content: contenido }],
+    });
+    if (r.stop_reason === 'refusal') return json({ error: 'No se pudo analizar esta vez.' }, 422);
+    if (!r.parsed_output) return json({ error: 'La respuesta no vino completa. Probá de nuevo.' }, 502);
+    return json(r.parsed_output);
+  } catch (e) {
+    return json({ error: e instanceof Anthropic.APIError ? `Error ${e.status}` : 'Error inesperado' }, 502);
+  }
+}
+
+async function etiqueta(req: Request, env: Env): Promise<Response> {
+  let entrada: { imagenes?: Imagen[] };
+  try {
+    entrada = await req.json();
+  } catch {
+    return json({ error: 'JSON inválido' }, 400);
+  }
+  const imagenes = (entrada.imagenes ?? []).filter(x => x?.imagen).slice(0, 2);
+  if (!imagenes.length) return json({ error: 'Mandá una foto de la etiqueta' }, 400);
+  if (imagenes.some(x => x.imagen.length > 7_000_000)) return json({ error: 'La foto es muy grande' }, 413);
+  return analizar(env, Etiqueta, INSTRUCCIONES_ETIQUETA, [...imagenes.map(bloqueImagen), { type: 'text', text: 'Leé esta etiqueta.' }]);
+}
+
+/** Saca el texto legible de una página: quita scripts, estilos y etiquetas, y prefiere los datos de receta (JSON-LD). */
+function textoDePagina(html: string): string {
+  const ld = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).join('\n');
+  const limpio = html
+    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ');
+  return `${ld.slice(0, 20_000)}\n${limpio.slice(0, 30_000)}`;
+}
+
+async function receta(req: Request, env: Env): Promise<Response> {
+  let entrada: { url?: string } & Partial<Imagen>;
+  try {
+    entrada = await req.json();
+  } catch {
+    return json({ error: 'JSON inválido' }, 400);
+  }
+  if (entrada.imagen) {
+    if (entrada.imagen.length > 7_000_000) return json({ error: 'La foto es muy grande' }, 413);
+    return analizar(env, Receta, INSTRUCCIONES_RECETA, [bloqueImagen(entrada as Imagen), { type: 'text', text: 'Sacá la receta de esta foto.' }]);
+  }
+  let url: URL;
+  try {
+    url = new URL(entrada.url ?? '');
+  } catch {
+    return json({ error: 'Mandá un enlace o una foto' }, 400);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return json({ error: 'Enlace no válido' }, 400);
+  let html: string;
+  try {
+    const r = await fetch(url.toString(), { headers: { 'user-agent': 'Mozilla/5.0 (NutriDuo recetas)' }, redirect: 'follow' });
+    if (!r.ok) return json({ error: `La página respondió ${r.status}` }, 502);
+    html = (await r.text()).slice(0, 2_000_000);
+  } catch {
+    return json({ error: 'No se pudo abrir el enlace' }, 502);
+  }
+  return analizar(env, Receta, INSTRUCCIONES_RECETA, [{ type: 'text', text: `Página: ${url.hostname}\n\n${textoDePagina(html)}` }]);
 }

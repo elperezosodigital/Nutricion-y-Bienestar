@@ -9,6 +9,7 @@ export const salud: ApiSalud = {
   leerComidasReloj: async () => [],
   leerEntrenosReloj: async () => [],
   leerFitness: async () => ({}),
+  leerRegla: async () => ({}),
   guardarEntrenoGym: async () => undefined,
   guardarComida: async () => undefined,
 };

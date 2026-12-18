@@ -7,6 +7,7 @@ import { fechaLarga } from '../lib/fechas';
 import { calcularResumen, fechaCheckinActual, prepararCheckin } from '../lib/resumen';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 function Dato({ titulo, valor, unidad }: { titulo: string; valor: string; unidad?: string }) {
   return (
@@ -42,8 +43,8 @@ export default function Checkin() {
           <Dato titulo="Días registrados" valor={`${nuevo.diasRegistrados}/7`} />
         </View>
         <View style={s.fila}>
-          <Dato titulo="Peso tendencia" valor={nuevo.pesoTendenciaKg != null ? nuevo.pesoTendenciaKg.toFixed(1) : '—'} unidad="kg" />
-          <Dato titulo="Cambio desde el último" valor={cambioPeso != null ? signo(cambioPeso) : '—'} unidad="kg" />
+          <Dato titulo="Peso tendencia" valor={nuevo.pesoTendenciaKg != null ? peso(nuevo.pesoTendenciaKg) : '—'} />
+          <Dato titulo="Cambio desde el último" valor={cambioPeso != null ? peso(cambioPeso, { signo: true }) : '—'} />
         </View>
       </Tarjeta>
 

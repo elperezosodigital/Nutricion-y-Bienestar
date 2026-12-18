@@ -13,6 +13,7 @@ import { planificador } from '../lib/planificar';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Rutina } from '../lib/types';
+import { peso, pesoEntero } from '../lib/unidades';
 
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 type Vista = 'rutinas' | 'historial';
@@ -27,7 +28,7 @@ function FilaHistorial({ item }: { item: ItemHistorial }) {
     fechaLarga(item.fecha),
     `${minutosItem(item)} min`,
     kcal ? `${miles(kcal)} kcal` : null,
-    item.clase === 'gym' && volumenSesion(item.sesion) > 0 ? `${miles(volumenSesion(item.sesion))} kg` : null,
+    item.clase === 'gym' && volumenSesion(item.sesion) > 0 ? pesoEntero(volumenSesion(item.sesion)) : null,
     item.reloj?.fcPromedio ? `${item.reloj.fcPromedio} lpm` : null,
   ].filter(Boolean);
   const ejercicios = item.clase === 'gym' ? item.sesion.ejercicios.map(e => buscarEjercicio(e.ejercicioId, datos.misEjercicios).nombre).join(', ') : item.reloj.fuente;
@@ -86,7 +87,7 @@ export default function EjercicioInicio() {
             [String(semana.entrenos), 'entrenos'],
             [String(semana.minutos), 'minutos'],
             [miles(semana.kcal), 'kcal activas'],
-            [miles(semana.volumen), 'kg levantados'],
+            [pesoEntero(semana.volumen).split(' (')[0], 'levantados'],
           ].map(([v, n]) => (
             <View key={n}>
               <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>{v}</Text>

@@ -8,9 +8,14 @@ import { Boton, Pastilla, s, Tarjeta, TituloSeccion } from '../components/ui';
 import { estadisticas, resumenesDiarios, type EstadisticasPeriodo, type ResumenDia } from '../lib/estadisticas';
 import { desdeFecha, hoy, sumarDias } from '../lib/fechas';
 import { horasMin, miles } from '../lib/formato';
-import { guardarMiPerfil, perfilPareja, resumenesDe, sesionActual, type PerfilNube } from '../lib/nube';
+import { animosRecibidos, guardarMiPerfil, mandarAnimo, perfilPareja, resumenesDe, sesionActual, type PerfilNube } from '../lib/nube';
+import { PreguntaCompartir } from '../components/preguntaCompartir';
+import { NOMBRE_FASE, type Fase } from '../lib/ciclo';
+import { ANIMOS, misionSemanal, PROTECTORES_POR_MES, rachaPareja } from '../lib/pareja';
+import type { CategoriaCompartir } from '../lib/privacidad';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 const RANGOS = [
   ['1S', 7],
@@ -58,12 +63,12 @@ function DosLineas({ a, b, ancho }: { a: number[]; b: number[]; ancho: number })
   );
 }
 
-function Fila({ nombre, a, b, formato }: { nombre: string; a: number | null; b: number | null; formato: (n: number) => string }) {
+function Fila({ nombre, a, b, formato, privado }: { nombre: string; a: number | null; b: number | null; formato: (n: number) => string; privado?: boolean }) {
   return (
     <View style={[s.fila, { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colores.borde }]}>
       <Text style={[s.texto, { flex: 1.3 }]}>{nombre}</Text>
       <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_YO, fontWeight: '600' }]}>{a != null ? formato(a) : '—'}</Text>
-      <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_PAREJA, fontWeight: '600' }]}>{b != null ? formato(b) : '—'}</Text>
+      <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_PAREJA, fontWeight: '600' }]}>{privado ? 'Privado' : b != null ? formato(b) : '—'}</Text>
     </View>
   );
 }
@@ -77,9 +82,14 @@ export default function Pareja() {
   const [pareja, setPareja] = useState<PerfilNube | null>(null);
   const [suyos, setSuyos] = useState<ResumenDia[]>([]);
   const [mensaje, setMensaje] = useState('');
+  const [yoId, setYoId] = useState('');
+  const [recibidos, setRecibidos] = useState<{ id: number; tipo: string; creado: string }[]>([]);
+  const [enviado, setEnviado] = useState('');
 
   const desde = sumarDias(hoy(), -(dias - 1));
-  const mios = resumenesDiarios(datos, desde, hoy());
+  const desde60 = desde < sumarDias(hoy(), -59) ? desde : sumarDias(hoy(), -59);
+  const mios60 = resumenesDiarios(datos, desde60, hoy());
+  const mios = mios60.filter(x => x.fecha >= desde);
 
   const cargar = useCallback(async () => {
     setEstado('cargando');
@@ -87,8 +97,12 @@ export default function Pareja() {
       if (!(await sesionActual())) return setEstado('sinCuenta');
       const yo = await guardarMiPerfil(datos.perfil.nombre);
       if (!yo.pareja_id) return setEstado('sinPareja');
+      setYoId(yo.id);
+      animosRecibidos(yo.id, sumarDias(hoy(), -7)).then(setRecibidos).catch(() => undefined);
       setPareja(await perfilPareja(yo.pareja_id));
-      setSuyos(completar(await resumenesDe(yo.pareja_id, desde, hoy()), desde, hoy()));
+      // Se piden al menos 60 días para la racha.
+      const desdeCarga = desde < sumarDias(hoy(), -59) ? desde : sumarDias(hoy(), -59);
+      setSuyos(completar(await resumenesDe(yo.pareja_id, desdeCarga, hoy()), desdeCarga, hoy()));
       setEstado('listo');
     } catch (e) {
       setMensaje(e instanceof Error ? e.message : '');
@@ -115,8 +129,13 @@ export default function Pareja() {
   }
 
   const a: EstadisticasPeriodo = estadisticas(mios);
-  const b: EstadisticasPeriodo = estadisticas(suyos);
-  const kg = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)} kg`;
+  const suyosRango = suyos.filter(x => x.fecha >= desde);
+  const b: EstadisticasPeriodo = estadisticas(suyosRango);
+  const comp = new Set(pareja?.comparte ?? []);
+  const priv = (k: CategoriaCompartir) => !comp.has(k);
+  const racha = rachaPareja(mios60, suyos, hoy());
+  const yoEnRacha = datos.ajustes.compartir.racha === true;
+  const kg = (n: number) => peso(n, { signo: true });
   const nombreYo = datos.perfil.nombre || 'Yo';
   const nombrePareja = pareja?.nombre || 'Pareja';
   // Reto: lunes de esta semana a domingo.
@@ -140,23 +159,92 @@ export default function Pareja() {
         ))}
       </View>
 
+      <PreguntaCompartir />
+
+      {recibidos.length ? (
+        <Tarjeta estilo={{ gap: 4, borderWidth: 1, borderColor: COLOR_PAREJA }}>
+          <Text style={[s.texto, { fontWeight: '600' }]}>{nombrePareja} te mandó ánimos</Text>
+          <Text style={{ fontSize: 26 }}>{recibidos.slice(0, 8).map(x => ANIMOS.find(a => a.tipo === x.tipo)?.emoji ?? '👏').join(' ')}</Text>
+        </Tarjeta>
+      ) : null}
+
+      <TituloSeccion texto="Racha de pareja" />
+      <Tarjeta estilo={{ gap: 8 }}>
+        {yoEnRacha && !priv('racha') ? (
+          <>
+            <Text style={[s.texto, { fontSize: 28, fontWeight: '700' }]}>🔥 {racha.dias} {racha.dias === 1 ? 'día' : 'días'}</Text>
+            <Text style={s.suave}>
+              Cuenta cada día en que los dos registran comida o hacen 10 minutos de ejercicio.
+              {racha.hoyListo ? ' Hoy ya cuenta.' : ' Hoy todavía falta.'} Protectores libres: {racha.protectoresLibres} de {PROTECTORES_POR_MES} este mes (un mal día no rompe la racha).
+            </Text>
+            {(() => {
+              const m = misionSemanal(mios60, suyos, lunes);
+              return (
+                <View style={{ gap: 6, marginTop: 6 }}>
+                  <Text style={[s.texto, { fontWeight: '600' }]}>Misión de la semana: {m.meta} minutos de ejercicio entre los dos</Text>
+                  <View style={{ height: 10, borderRadius: 5, backgroundColor: colores.tarjetaAlta, flexDirection: 'row', overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.min(100, (m.yo / m.meta) * 100)}%`, backgroundColor: COLOR_YO }} />
+                    <View style={{ width: `${Math.min(100 - Math.min(100, (m.yo / m.meta) * 100), (m.ella / m.meta) * 100)}%`, backgroundColor: COLOR_PAREJA }} />
+                  </View>
+                  <Text style={s.suave}>
+                    {m.lograda ? '¡Misión cumplida! ' : `Faltan ${m.meta - m.total} min. `}
+                    {nombreYo}: {m.yo} min · {nombrePareja}: {m.ella} min
+                  </Text>
+                </View>
+              );
+            })()}
+          </>
+        ) : (
+          <Text style={s.suave}>
+            {!yoEnRacha ? 'Activá “Racha y misión de pareja” en Qué comparto para empezar una racha juntos.' : `${nombrePareja} todavía no activó la racha de pareja.`}
+          </Text>
+        )}
+        <View style={[s.fila, { gap: 8, flexWrap: 'wrap' }]}>
+          {ANIMOS.map(x => (
+            <Pastilla
+              key={x.tipo}
+              texto={`${x.emoji} ${x.texto}`}
+              activa={enviado === x.tipo}
+              alPresionar={() => {
+                if (!pareja) return;
+                setEnviado(x.tipo);
+                mandarAnimo(yoId, pareja.id, x.tipo).catch(() => setEnviado(''));
+              }}
+            />
+          ))}
+        </View>
+        {enviado ? <Text style={s.suave}>Enviado. {nombrePareja} lo ve al abrir la app.</Text> : null}
+      </Tarjeta>
+
+      {!priv('ciclo') && suyos[suyos.length - 1]?.cicloFase ? (
+        <Tarjeta estilo={{ gap: 4 }}>
+          <Text style={[s.texto, { fontWeight: '600' }]}>Ciclo de {nombrePareja}</Text>
+          <Text style={s.suave}>
+            Fase {NOMBRE_FASE[suyos[suyos.length - 1].cicloFase as Fase]?.toLowerCase()}
+            {suyos[suyos.length - 1].cicloDiasRegla != null ? ` · regla en unos ${suyos[suyos.length - 1].cicloDiasRegla} días` : ''}
+          </Text>
+        </Tarjeta>
+      ) : null}
+
+      <Boton texto="Resumen del año de los dos" secundario alPresionar={() => router.push('/anio')} />
+
       <Tarjeta estilo={{ paddingVertical: 4 }}>
         <View style={[s.fila, { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colores.borde }]}>
           <Text style={[s.suave, { flex: 1.3 }]}>Últimos {dias} días</Text>
           <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_YO, fontWeight: '700' }]} numberOfLines={1}>{nombreYo}</Text>
           <Text style={[s.texto, { flex: 1, textAlign: 'right', color: COLOR_PAREJA, fontWeight: '700' }]} numberOfLines={1}>{nombrePareja}</Text>
         </View>
-        <Fila nombre="Días registrados" a={a.diasRegistrados} b={b.diasRegistrados} formato={n => `${n}/${dias}`} />
-        <Fila nombre="Calorías promedio" a={a.kcal} b={b.kcal} formato={miles} />
-        <Fila nombre="Proteína promedio" a={a.proteina} b={b.proteina} formato={n => `${n} g`} />
-        <Fila nombre="Peso tendencia" a={a.pesoFin} b={b.pesoFin} formato={n => `${n.toFixed(1)} kg`} />
-        <Fila nombre="Cambio de peso" a={a.cambioPeso} b={b.cambioPeso} formato={kg} />
-        <Fila nombre="Pasos al día" a={a.pasos} b={b.pasos} formato={miles} />
-        <Fila nombre="Calorías activas" a={a.kcalActivas} b={b.kcalActivas} formato={miles} />
-        <Fila nombre="Sueño" a={a.suenoMin} b={b.suenoMin} formato={horasMin} />
-        <Fila nombre="Días con Moverse cerrado" a={mios.filter(cerroMoverR).length} b={suyos.filter(cerroMoverR).length} formato={n => `${n}/${dias}`} />
-        <Fila nombre="Entrenamientos" a={mios.reduce((t, x) => t + (x.entrenos ?? 0), 0)} b={suyos.reduce((t, x) => t + (x.entrenos ?? 0), 0)} formato={n => `${n}`} />
-        <Fila nombre="Recuperación promedio" a={promedioDe(mios.map(x => x.recuperacion))} b={promedioDe(suyos.map(x => x.recuperacion))} formato={n => `${Math.round(n)}`} />
+        <Fila nombre="Días registrados" a={a.diasRegistrados} b={b.diasRegistrados} formato={n => `${n}/${dias}`} privado={priv('comida')} />
+        <Fila nombre="Calorías promedio" a={a.kcal} b={b.kcal} formato={miles} privado={priv('comida')} />
+        <Fila nombre="Proteína promedio" a={a.proteina} b={b.proteina} formato={n => `${n} g`} privado={priv('comida')} />
+        <Fila nombre="Peso tendencia" a={a.pesoFin} b={b.pesoFin} formato={n => peso(n)} privado={priv('peso')} />
+        <Fila nombre="Cambio de peso" a={a.cambioPeso} b={b.cambioPeso} formato={kg} privado={priv('peso')} />
+        <Fila nombre="Pasos al día" a={a.pasos} b={b.pasos} formato={miles} privado={priv('actividad')} />
+        <Fila nombre="Calorías activas" a={a.kcalActivas} b={b.kcalActivas} formato={miles} privado={priv('actividad')} />
+        <Fila nombre="Sueño" a={a.suenoMin} b={b.suenoMin} formato={horasMin} privado={priv('sueno')} />
+        <Fila nombre="Días con Moverse cerrado" a={mios.filter(cerroMoverR).length} b={suyosRango.filter(cerroMoverR).length} formato={n => `${n}/${dias}`} privado={priv('actividad')} />
+        <Fila nombre="Entrenamientos" a={mios.reduce((t, x) => t + (x.entrenos ?? 0), 0)} b={suyosRango.reduce((t, x) => t + (x.entrenos ?? 0), 0)} formato={n => `${n}`} privado={priv('entrenos')} />
+        <Fila nombre="Recuperación promedio" a={promedioDe(mios.map(x => x.recuperacion))} b={promedioDe(suyosRango.map(x => x.recuperacion))} formato={n => `${Math.round(n)}`} privado={priv('recuperacion')} />
       </Tarjeta>
 
       <TituloSeccion texto="Hoy" />

@@ -61,3 +61,47 @@ export async function pedirConsejos(datos: unknown): Promise<Consejos> {
   }
   return cuerpo as Consejos;
 }
+
+async function post<T>(ruta: string, cuerpo: unknown, validar: (x: any) => boolean): Promise<T> {
+  if (!iaDisponible()) throw new Error('La IA todavía no está configurada.');
+  const r = await fetch(`${URL_IA.replace(/\/$/, '')}${ruta}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-nutriduo-clave': CLAVE_IA },
+    body: JSON.stringify(cuerpo),
+  });
+  const x = await r.json().catch(() => ({}));
+  if (!r.ok || !validar(x)) {
+    if (r.ok || r.status === 404) throw new Error('El servicio de IA necesita actualizarse para esta función.');
+    throw new Error(x.error ?? `Error ${r.status}`);
+  }
+  return x as T;
+}
+
+export interface EtiquetaLeida {
+  nombre: string;
+  porcionNombre: string;
+  porcionGramos: number;
+  kcal: number;
+  proteina: number;
+  grasa: number;
+  carbos: number;
+  fibra: number | null;
+  azucar: number | null;
+  sodioMg: number | null;
+  nota: string;
+}
+
+/** Lee la tabla nutricional de una o dos fotos (frente y tabla). Valores por porción. */
+export const leerEtiqueta = (imagenes: { imagen: string; tipo?: string }[]) =>
+  post<EtiquetaLeida>('/etiqueta', { imagenes }, x => typeof x.kcal === 'number' && typeof x.porcionGramos === 'number');
+
+export interface RecetaImportada {
+  nombre: string;
+  porciones: number;
+  ingredientes: AlimentoEstimado[];
+  nota: string;
+}
+
+/** Importa una receta desde un enlace o la foto de un libro o una receta escrita a mano. */
+export const importarReceta = (fuente: { url: string } | { imagen: string; tipo?: string }) =>
+  post<RecetaImportada>('/receta', fuente, x => Array.isArray(x.ingredientes));

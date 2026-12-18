@@ -10,6 +10,7 @@ import { salud } from '../lib/salud';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { EjercicioSesion, SerieHecha, Sesion } from '../lib/types';
+import { desdeUnidad, enUnidad, peso1, unidadPrincipal, unidadSecundaria } from '../lib/unidades';
 
 const numero = (t: string) => {
   const n = Number(t.replace(',', '.'));
@@ -45,6 +46,16 @@ function CampoNumero({ valor, alCambiar, ancho }: { valor: number; alCambiar: (n
       selectTextOnFocus
       style={{ width: ancho, backgroundColor: colores.tarjetaAlta, color: colores.texto, borderRadius: 8, paddingVertical: 8, textAlign: 'center', fontSize: 16 }}
     />
+  );
+}
+
+/** Peso en la unidad principal; se guarda en kg y abajo se ve en la otra unidad. */
+function CampoPeso({ kg, alCambiar }: { kg: number; alCambiar: (kg: number) => void }) {
+  return (
+    <View style={{ width: 70, alignItems: 'center' }}>
+      <CampoNumero valor={Math.round(enUnidad(kg) * 10) / 10} alCambiar={n => alCambiar(desdeUnidad(n))} ancho={70} />
+      {kg > 0 ? <Text style={[s.suave, { fontSize: 11 }]}>{peso1(kg, unidadSecundaria())}</Text> : null}
+    </View>
   );
 }
 
@@ -86,7 +97,7 @@ function TarjetaEjercicio({ ej, indice, previo }: { ej: EjercicioSesion; indice:
       <View style={[s.fila, { paddingHorizontal: 2 }]}>
         <Text style={[s.suave, { width: 34 }]}>Serie</Text>
         <Text style={[s.suave, { flex: 1 }]}>Anterior</Text>
-        <Text style={[s.suave, { width: 70, textAlign: 'center' }]}>kg</Text>
+        <Text style={[s.suave, { width: 70, textAlign: 'center' }]}>{unidadPrincipal()}</Text>
         <Text style={[s.suave, { width: 56, textAlign: 'center' }]}>Reps</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -98,7 +109,7 @@ function TarjetaEjercicio({ ej, indice, previo }: { ej: EjercicioSesion; indice:
         >
           <Text style={[s.texto, { width: 34, textAlign: 'center', fontWeight: '600' }]}>{i + 1}</Text>
           <Text style={[s.suave, { flex: 1 }]}>{previas[i] ? textoSerie(previas[i]) : '—'}</Text>
-          <CampoNumero valor={serie.kg} alCambiar={kg => cambiarSerie(i, { kg })} ancho={70} />
+          <CampoPeso kg={serie.kg} alCambiar={kg => cambiarSerie(i, { kg })} />
           <CampoNumero valor={serie.reps} alCambiar={reps => cambiarSerie(i, { reps: Math.round(reps) })} ancho={56} />
           <Pressable onPress={() => marcar(i)} hitSlop={6} style={{ width: 40, alignItems: 'center' }}>
             <Ionicons name={serie.hecha ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={serie.hecha ? colores.carbos : colores.textoSuave} />

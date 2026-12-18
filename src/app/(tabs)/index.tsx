@@ -15,6 +15,9 @@ import { colorRecuperacion, recuperacion } from '../../lib/recuperacion';
 import { type SeccionPanel, useDatos } from '../../lib/store';
 import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
+import { peso1, unidadSecundaria } from '../../lib/unidades';
+import { PreguntaCompartir } from '../../components/preguntaCompartir';
+import { estadoCiclo, NOMBRE_FASE } from '../../lib/ciclo';
 
 const INICIAL_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
@@ -48,8 +51,23 @@ export default function Panel() {
   const pasosHoy = pasosDe(datos, fecha);
   const racha = rachaMover(datos, fecha);
   const rec = recuperacion(datos, fecha);
+  const ciclo = datos.perfil.sexo === 'mujer' && datos.ajustes.ciclo.activo ? estadoCiclo(datos.ciclo, datos.ajustes.ciclo, fecha) : null;
 
   const secciones: Record<SeccionPanel, ReactNode> = {
+    ciclo: ciclo ? (
+      <Pressable onPress={() => router.push('/ciclo')}>
+        <Text style={s.tituloSeccion}>Ciclo</Text>
+        <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 3, borderColor: colores.regla, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={[s.texto, { fontWeight: '700' }]}>{ciclo.dia ?? '—'}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, { fontWeight: '600' }]}>{ciclo.fase ? `Fase ${NOMBRE_FASE[ciclo.fase].toLowerCase()}` : 'Registrá tu última regla'}</Text>
+            <Text style={s.suave}>{ciclo.diasParaRegla != null ? `Regla en unos ${ciclo.diasParaRegla} días` : 'Tocá para empezar'}</Text>
+          </View>
+        </Tarjeta>
+      </Pressable>
+    ) : null,
     nutricion: (
       <>
         <Text style={s.tituloSeccion}>Nutrición diaria</Text>
@@ -97,7 +115,7 @@ export default function Panel() {
               <Text style={s.suave}>Últimos 7 pesajes</Text>
               <MiniLinea valores={tendencia} color={colores.proteina} ancho={130} alto={30} puntos />
               <Text style={{ color: colores.texto, fontSize: 20, fontWeight: '600' }}>
-                {resumen.pesoTendenciaKg ? resumen.pesoTendenciaKg.toFixed(1) : '—'} <Text style={s.suave}>kg</Text>
+                {resumen.pesoTendenciaKg ? peso1(resumen.pesoTendenciaKg) : '—'}{resumen.pesoTendenciaKg ? <Text style={s.suave}>{`  ${peso1(resumen.pesoTendenciaKg, unidadSecundaria())}`}</Text> : null}
               </Text>
             </Tarjeta>
           </Pressable>
@@ -268,6 +286,8 @@ export default function Panel() {
           </Tarjeta>
         </Pressable>
       ) : null}
+
+      <PreguntaCompartir />
 
       {dosColumnas ? (
         <View style={[s.fila, { alignItems: 'flex-start', gap: 16 }]}>

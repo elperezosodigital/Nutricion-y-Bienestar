@@ -9,6 +9,7 @@ import { horasMin, miles } from '../lib/formato';
 import { domingoDe, resumenSemana } from '../lib/semana';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 type Fila = { nombre: string; ahora: number | null; antes: number | null; fmt: (n: number) => string; mejorArriba: boolean | null };
 
@@ -29,11 +30,11 @@ export default function ResumenSemanal() {
   const filas: Fila[] = [
     { nombre: 'Calorías por día', ahora: a.kcal, antes: b.kcal, fmt: miles, mejorArriba: null },
     { nombre: 'Proteína por día', ahora: a.proteina, antes: b.proteina, fmt: n => `${n} g`, mejorArriba: true },
-    { nombre: 'Cambio de peso', ahora: a.cambioPeso, antes: b.cambioPeso, fmt: n => `${n > 0 ? '+' : ''}${n.toString().replace('.', ',')} kg`, mejorArriba: datos.perfil.objetivo === 'subir' ? true : datos.perfil.objetivo === 'bajar' ? false : null },
+    { nombre: 'Cambio de peso', ahora: a.cambioPeso, antes: b.cambioPeso, fmt: n => peso(n, { signo: true }), mejorArriba: datos.perfil.objetivo === 'subir' ? true : datos.perfil.objetivo === 'bajar' ? false : null },
     { nombre: 'Sueño por noche', ahora: a.suenoMin, antes: b.suenoMin, fmt: horasMin, mejorArriba: true },
     { nombre: 'Pasos por día', ahora: a.pasos, antes: b.pasos, fmt: miles, mejorArriba: true },
     { nombre: 'Entrenos', ahora: sem.entrenos, antes: sem.entrenosAntes, fmt: n => `${n}`, mejorArriba: true },
-    { nombre: 'Volumen levantado', ahora: sem.volumenKg || null, antes: sem.volumenAntes || null, fmt: n => `${miles(n)} kg`, mejorArriba: true },
+    { nombre: 'Volumen levantado', ahora: sem.volumenKg || null, antes: sem.volumenAntes || null, fmt: n => pesoEntero(n), mejorArriba: true },
   ];
 
   return (

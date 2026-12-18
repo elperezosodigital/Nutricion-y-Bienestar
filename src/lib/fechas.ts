@@ -41,3 +41,8 @@ export function horaTexto(h: number): string {
 }
 
 export const nuevoId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+/** Días de a hasta b (b - a). */
+export function diasEntre(a: string, b: string): number {
+  return Math.round((desdeFecha(b).getTime() - desdeFecha(a).getTime()) / 86400000);
+}

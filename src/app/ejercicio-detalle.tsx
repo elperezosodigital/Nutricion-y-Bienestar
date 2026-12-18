@@ -8,6 +8,7 @@ import { fechaCorta, fechaLarga } from '../lib/fechas';
 import { miles } from '../lib/formato';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
+import { peso, pesoEntero } from '../lib/unidades';
 
 export default function EjercicioDetalle() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,9 +32,9 @@ export default function EjercicioDetalle() {
         <>
           <View style={[s.fila, { gap: 10 }]}>
             {[
-              ['1RM estimado', mejor1RM ? `${fmtKg(mejor1RM.unoRM)} kg` : '—', mejor1RM?.fecha],
-              ['Más peso', mejorKg ? `${fmtKg(mejorKg.mejorKg)} kg` : '—', mejorKg?.fecha],
-              ['Mejor volumen', mejorVol ? `${miles(mejorVol.volumen)} kg` : '—', mejorVol?.fecha],
+              ['1RM estimado', mejor1RM ? peso(mejor1RM.unoRM) : '—', mejor1RM?.fecha],
+              ['Más peso', mejorKg ? peso(mejorKg.mejorKg) : '—', mejorKg?.fecha],
+              ['Mejor volumen', mejorVol ? pesoEntero(mejorVol.volumen) : '—', mejorVol?.fecha],
             ].map(([n, v, f]) => (
               <Tarjeta key={n} estilo={{ flex: 1, padding: 12, gap: 2 }}>
                 <Text style={s.suave}>{n}</Text>
@@ -48,7 +49,7 @@ export default function EjercicioDetalle() {
             <MiniLinea valores={hist.map(h => h.unoRM)} color={colores.proteina} alto={110} ancho={ancho} puntos />
             <Text style={s.suave}>
               {hist.length > 1
-                ? `${fechaCorta(hist[0].fecha)}: ${fmtKg(hist[0].unoRM)} kg → ${fechaCorta(hist[hist.length - 1].fecha)}: ${fmtKg(hist[hist.length - 1].unoRM)} kg`
+                ? `${fechaCorta(hist[0].fecha)}: ${peso(hist[0].unoRM)} → ${fechaCorta(hist[hist.length - 1].fecha)}: ${peso(hist[hist.length - 1].unoRM)}`
                 : 'Con dos sesiones o más se ve cómo vas subiendo.'}
             </Text>
           </Tarjeta>

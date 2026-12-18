@@ -1,8 +1,9 @@
 import { pesoTendencia, sumar } from './calculos';
 import { sumarDias } from './fechas';
 import { gastoEn } from './resumen';
+import { estadoCiclo } from './ciclo';
 import { recuperacion } from './recuperacion';
-import { historialCompleto } from './resumenEjercicio';
+import { historialCompleto, minutosItem } from './resumenEjercicio';
 import type { Datos } from './store';
 
 /** Resumen de un día, el mismo que se comparte con la pareja en la nube. */
@@ -27,6 +28,13 @@ export interface ResumenDia {
   entrenos: number | null;
   /** Puntaje de recuperación 0-100. */
   recuperacion: number | null;
+  /** Fase del ciclo y días para la regla (solo si ella elige compartirlo). */
+  /** Registró comida o se movió ese día (para la racha de pareja). */
+  registro?: boolean | null;
+  /** Minutos de ejercicio que suma a la misión semanal. */
+  misionMin?: number | null;
+  cicloFase?: string | null;
+  cicloDiasRegla?: number | null;
 }
 
 export function resumenesDiarios(d: Datos, desde: string, hasta: string): ResumenDia[] {
@@ -58,6 +66,10 @@ export function resumenesDiarios(d: Datos, desde: string, hasta: string): Resume
       dePieMeta: fit?.dePieMeta ?? null,
       entrenos: ent || null,
       recuperacion: recuperacion(d, f)?.puntaje ?? null,
+      registro: delDia.length > 0 || (fit?.ejercicio ?? 0) >= 10 || ent > 0,
+      misionMin: fit?.ejercicio ?? (ent ? Math.round(historial.filter(x => x.fecha === f).reduce((t, x) => t + minutosItem(x), 0)) : null),
+      cicloFase: null,
+      cicloDiasRegla: null,
     });
   }
   return lista;
@@ -102,4 +114,24 @@ export function estadisticas(dias: ResumenDia[]): EstadisticasPeriodo {
 
 export function gastoAl(d: Datos, fecha: string) {
   return gastoEn(d, fecha).gasto;
+}
+
+/** Deja solo lo que la persona eligió compartir; el resto va vacío. */
+export function soloLoCompartido(d: Datos, dias: ResumenDia[]): ResumenDia[] {
+  const c = d.ajustes.compartir;
+  const ciclo = c.ciclo === true && d.perfil.sexo === 'mujer' && d.ajustes.ciclo.activo;
+  return dias.map(r => ({
+    ...r,
+    ...(c.comida ? {} : { kcal: null, proteina: null, grasa: null, carbos: null }),
+    ...(c.peso ? {} : { pesoTendencia: null }),
+    ...(c.actividad ? {} : { pasos: null, kcalActivas: null, mover: null, moverMeta: null, ejercicioMin: null, ejercicioMeta: null, dePie: null, dePieMeta: null }),
+    ...(c.entrenos ? {} : { entrenos: null }),
+    ...(c.sueno ? {} : { suenoMin: null }),
+    ...(c.recuperacion ? {} : { recuperacion: null }),
+    ...(c.racha ? {} : { registro: null, misionMin: null }),
+    ...(ciclo ? (() => {
+      const e = estadoCiclo(d.ciclo, d.ajustes.ciclo, r.fecha);
+      return { cicloFase: e.fase, cicloDiasRegla: e.diasParaRegla };
+    })() : { cicloFase: null, cicloDiasRegla: null }),
+  }));
 }
