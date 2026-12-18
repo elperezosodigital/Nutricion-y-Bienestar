@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, Vibration, View } from '
 import { Boton, s, Tarjeta } from '../components/ui';
 import { buscarEjercicio, cerrarSesion, recordsDeSesion, textoSerie, ultimaVez } from '../lib/ejercicios';
 import { avisarFinDescanso } from '../lib/notificaciones';
+import { descansoEnBloqueo } from '../lib/fueraDeApp';
 import { salud } from '../lib/salud';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
@@ -208,7 +209,12 @@ export default function Entrenar() {
   const nombreSiguiente = siguiente ? buscarEjercicio(siguiente.ejercicioId, datos.misEjercicios).nombre : 'tu próxima serie';
   useEffect(() => {
     avisarFinDescanso(ses?.finDescanso ?? null, nombreSiguiente, datos.ajustes.avisos.descanso).catch(() => {});
-  }, [ses?.finDescanso, nombreSiguiente, datos.ajustes.avisos.descanso]);
+    const pendiente = siguiente?.series.findIndex(x => !x.hecha) ?? -1;
+    descansoEnBloqueo(ses?.finDescanso ?? null, nombreSiguiente, pendiente >= 0 ? `Sigue la serie ${pendiente + 1} de ${siguiente!.series.length}` : 'Última serie lista').catch(() => {});
+  }, [ses?.finDescanso, nombreSiguiente, datos.ajustes.avisos.descanso]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al salir del entreno se quita el descanso de la pantalla de bloqueo.
+  useEffect(() => () => void descansoEnBloqueo(null, '', ''), []);
 
   if (!ses) {
     return (

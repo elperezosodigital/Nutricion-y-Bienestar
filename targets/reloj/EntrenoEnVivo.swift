@@ -1,3 +1,4 @@
+import AppIntents
 import CoreLocation
 import Foundation
 import HealthKit
@@ -117,6 +118,8 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
   @Published var largos = 0
   // Gym
   @Published var series = 0
+  @Published var vueltas = 0
+  private var inicioVuelta = Date()
   @Published var finDescanso: Date?
   @Published var resumen: String?
 
@@ -193,6 +196,8 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
       s.startActivity(with: inicio)
       try await b.beginCollection(at: inicio)
       activo = true
+      inicioVuelta = inicio
+      await donarSiguienteAccion()
       if t.esNatacion { WKInterfaceDevice.current().enableWaterLock() }
       WKInterfaceDevice.current().play(.start)
       reloj = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -209,9 +214,34 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
     if pausado { sesion.resume() } else { sesion.pause() }
   }
 
+  func pausar() { if !pausado { sesion?.pause() } }
+  func reanudar() { if pausado { sesion?.resume() } }
+
+  /// Lo que hace el botón de Acción del Ultra con el entreno ya corriendo:
+  /// en pesas marca una serie; en lo demás marca una vuelta (segmento).
+  private func donarSiguienteAccion() async {
+    if tipo?.conSeries == true {
+      _ = try? await EmpezarEntrenoNutriDuo().donate(result: .result(actionButtonIntent: MarcarSerieNutriDuo()))
+    } else {
+      _ = try? await EmpezarEntrenoNutriDuo().donate(result: .result(actionButtonIntent: MarcarVueltaNutriDuo()))
+    }
+  }
+
+  /// Vuelta o segmento: queda guardado en el entreno de Salud.
+  func marcarVuelta() {
+    guard activo, let builder else { return }
+    let ahora = Date()
+    let evento = HKWorkoutEvent(type: .segment, dateInterval: DateInterval(start: inicioVuelta, end: ahora), metadata: nil)
+    builder.addWorkoutEvents([evento]) { _, _ in }
+    inicioVuelta = ahora
+    vueltas += 1
+    WKInterfaceDevice.current().play(.click)
+  }
+
   /// Serie hecha (botón o doble toque): suma una serie y arranca el descanso.
   func serieHecha() {
-    guard activo, tipo?.conSeries == true else { return }
+    guard activo else { return }
+    guard tipo?.conSeries == true else { marcarVuelta(); return }
     series += 1
     finDescanso = Date().addingTimeInterval(TimeInterval(descansoSeg))
     WKInterfaceDevice.current().play(.click)
@@ -247,7 +277,7 @@ final class EntrenoEnVivo: NSObject, ObservableObject {
   private func reiniciar() {
     segundos = 0; pulso = 0; pulsoPromedio = 0; kcal = 0; distanciaM = 0; desnivelM = 0; altitudM = nil
     potencia = 0; zancadaM = 0; oscilacionCm = 0; contactoMs = 0; brazadas = 0; largos = 0
-    series = 0; finDescanso = nil; resumen = nil; pausado = false; ultimaAltitud = nil
+    series = 0; vueltas = 0; finDescanso = nil; resumen = nil; pausado = false; ultimaAltitud = nil
   }
 
   private func tic() {

@@ -49,3 +49,43 @@ struct EmpezarEntrenoNutriDuo: StartWorkoutIntent {
     return .result()
   }
 }
+
+/// Segunda pulsación del botón de Acción durante pesas: serie hecha y empieza el descanso.
+struct MarcarSerieNutriDuo: AppIntent {
+  static var title: LocalizedStringResource = "Marcar serie"
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    EntrenoEnVivo.compartido.serieHecha()
+    return .result()
+  }
+}
+
+/// Segunda pulsación durante correr, caminar, bici o nadar: marca una vuelta.
+struct MarcarVueltaNutriDuo: AppIntent {
+  static var title: LocalizedStringResource = "Marcar vuelta"
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    EntrenoEnVivo.compartido.marcarVuelta()
+    return .result()
+  }
+}
+
+/// Botón de Acción + botón lateral a la vez: pausa.
+struct PausarEntrenoNutriDuo: PauseWorkoutIntent {
+  static var title: LocalizedStringResource = "Pausar entreno"
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    EntrenoEnVivo.compartido.pausar()
+    return .result()
+  }
+}
+
+/// Botón de Acción + botón lateral con el entreno en pausa: sigue.
+struct ReanudarEntrenoNutriDuo: ResumeWorkoutIntent {
+  static var title: LocalizedStringResource = "Reanudar entreno"
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    EntrenoEnVivo.compartido.reanudar()
+    return .result()
+  }
+}

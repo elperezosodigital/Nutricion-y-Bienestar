@@ -134,3 +134,25 @@ Más › Notificaciones. Todas son locales (no hace falta servidor de push):
 - Recordatorios de comidas (solo si esa comida no está anotada) y de pesarse (solo si ese día no hay pesaje).
 - Resumen del domingo (6 p. m.) y check-in semanal (9 a. m. del día elegido).
 - Cuando la pareja cierra Moverse o los tres anillos: una tarea en segundo plano (expo-background-task) revisa Supabase; iOS decide cada cuánto corre.
+
+## Privacidad en pareja
+
+Todo empieza privado. Cuando los dos están unidos con el código de pareja, la app pregunta de a una cosa por vez qué quiere compartir cada uno (comida, peso, actividad, entrenos, sueño, recuperación, ciclo, alimentos propios, racha). Lo que no se comparte se sube vacío y la otra persona ve "Privado". Se cambia en Más › Qué comparto.
+
+## Ciclo menstrual
+
+Para el perfil femenino: calendario, flujo, síntomas y notas, predicción de la próxima regla y de la ventana fértil, y la fase del día con consejos. Lee el flujo de Apple Salud. Solo se comparte si ella lo elige.
+
+## Kilos y libras
+
+Todos los pesos (corporal y del gym) se muestran en las dos unidades. En Más › Peso se elige cuál va primero; en el pesaje y al entrenar se puede escribir en cualquiera de las dos.
+
+## Funciones nuevas (informe de apps similares)
+
+- **Comida:** registro por voz, nota para corregir la foto, "¿olvidaste el aceite?", foto de etiqueta para crear un alimento compartido, porción distinta para cada uno, copiar comidas a otros días, favoritos, solo calorías, agua, ayuno, alcohol, metas parciales, receta desde enlace o foto, plan semanal con lista de compras y un gasto calculado con la tendencia de peso y los pasos.
+- **Pareja:** racha que perdona un mal día, ánimos de un toque, misión semanal en equipo y resumen del año.
+- **Gym:** notas fijas por ejercicio, la vez anterior a la vista, series de calentamiento, al fallo y drop set, superseries, calculadora de discos en kg o lb, saltos de peso del gym, puntaje de fuerza, récords del año y bloques de 4 semanas con semana suave.
+- **Recuperación y sueño:** modo pausa o enfermedad, "¿cómo me siento?", puntaje de sueño, deuda y hora para acostarse, aviso de señales nocturnas raras, diario de hábitos contra el sueño y meta de esfuerzo con la carga de 7 contra 28 días.
+- **Fuera de la app:** widget de calorías y proteína que faltan (inicio y pantalla de bloqueo), descanso entre series en la pantalla de bloqueo y la isla dinámica, y en el Ultra el botón de Acción: la primera pulsación empieza el entreno, las siguientes marcan serie (pesas) o vuelta (lo demás), y Acción + botón lateral pausa o reanuda.
+
+El servicio de IA tiene rutas nuevas (`/etiqueta` y `/receta`): hay que volver a publicarlo. Las tablas nuevas de la nube están en `supabase/esquema.sql`.
