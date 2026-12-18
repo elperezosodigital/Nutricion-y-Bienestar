@@ -98,15 +98,17 @@ export default function Ciclo() {
             <Text key={x} style={[s.suave, { flex: 1, textAlign: 'center' }]}>{x}</Text>
           ))}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {celdas.map((f, i) => {
+        {Array.from({ length: Math.ceil(celdas.length / 7) }, (_, sem) => celdas.slice(sem * 7, sem * 7 + 7)).map((semana, sem) => (
+        <View key={sem} style={{ flexDirection: 'row' }}>
+          {[...semana, ...Array<string | null>(7 - semana.length).fill(null)].map((f, j) => {
+            const i = sem * 7 + j;
             const tipo = f ? tipoDia(f, datos.ciclo, e, hoy) : null;
             return (
               <Pressable
                 key={f ?? `v${i}`}
                 disabled={!f || f > hoy}
                 onPress={() => f && setFecha(f)}
-                style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}
+                style={{ flex: 1, aspectRatio: 1, padding: 2 }}
               >
                 {f ? (
                   <View style={{ flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: tipo ? COLOR_TIPO[tipo] : 'transparent', borderWidth: f === fecha ? 2 : 0, borderColor: colores.texto }}>
@@ -118,6 +120,7 @@ export default function Ciclo() {
             );
           })}
         </View>
+        ))}
         <View style={[s.fila, { flexWrap: 'wrap', gap: 10 }]}>
           {[['Regla', colores.regla], ['Prevista', COLOR_TIPO.prevista], ['Días fértiles', COLOR_TIPO.fertil], ['Ovulación estimada', colores.fertil]].map(([t, c]) => (
             <View key={t} style={[s.fila, { gap: 4 }]}>
