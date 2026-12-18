@@ -156,3 +156,9 @@ Todos los pesos (corporal y del gym) se muestran en las dos unidades. En Más �
 - **Fuera de la app:** widget de calorías y proteína que faltan (inicio y pantalla de bloqueo), descanso entre series en la pantalla de bloqueo y la isla dinámica, y en el Ultra el botón de Acción: la primera pulsación empieza el entreno, las siguientes marcan serie (pesas) o vuelta (lo demás), y Acción + botón lateral pausa o reanuda.
 
 El servicio de IA tiene rutas nuevas (`/etiqueta` y `/receta`): hay que volver a publicarlo. Las tablas nuevas de la nube están en `supabase/esquema.sql`.
+
+## Copias de seguridad
+
+- **iCloud:** una copia por día de los datos de cada persona en su propio iCloud (carpeta privada de la app; se guardan 14). Se recupera en Más › Copia de seguridad.
+- **Server de la casa:** opcional y apagado al principio; cada persona decide. El teléfono sube la copia al servicio de Cloudflare (`/respaldos`, guardada en KV hasta 30 días) y la PC con Windows la baja cada hora con `servidor/respaldo-nutriduo.ps1` y la borra del servicio. La PC no necesita estar abierta a internet. Instrucciones en `servidor/LEEME.md`.
+- El servicio necesita el espacio KV `RESPALDOS` en `worker/wrangler.toml` y el secreto `CLAVE_SERVER` (solo lo usa la PC).

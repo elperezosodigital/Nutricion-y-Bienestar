@@ -111,6 +111,10 @@ export interface Ajustes {
   unidadPeso: UnidadPeso;
   /** Copia de seguridad automática de este teléfono en el iCloud de quien lo usa. */
   respaldoICloud: boolean;
+  /** Copia también en el server de la casa. Empieza apagada: cada persona decide. */
+  respaldoServer: boolean;
+  /** Identificador al azar de esta persona en el server de la casa. */
+  idRespaldo: string;
   /** Fecha y hora ISO de la última copia hecha en cada destino. */
   ultimoRespaldo: { icloud?: string; server?: string };
   /** Seguimiento del ciclo menstrual. */
@@ -158,6 +162,8 @@ const VACIO: Datos = {
     compartir: {},
     unidadPeso: 'kg',
     respaldoICloud: true,
+    respaldoServer: false,
+    idRespaldo: '',
     ultimoRespaldo: {},
     parejaUnida: false,
     ciclo: { activo: false, duracionCiclo: 28, duracionRegla: 5 },
