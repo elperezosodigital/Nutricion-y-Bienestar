@@ -3,12 +3,15 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnilloCalorias, Barras, BarraMacro, MiniLinea } from '../../components/graficas';
+import { AnilloCalorias, Anillos, Barras, BarraMacro, MiniLinea } from '../../components/graficas';
 import { Encabezado, Pastilla, s, Tarjeta, TituloSeccion } from '../../components/ui';
 import { pesoTendencia } from '../../lib/calculos';
 import { desdeFecha, hoy, sumarDias } from '../../lib/fechas';
 import { calcularResumen, checkinPendiente, totalDelDia } from '../../lib/resumen';
+import { metaDelDia } from '../../lib/metaEntreno';
 import { semanaEjercicio } from '../../lib/resumenEjercicio';
+import { avancesAnillos, pasosDe, rachaMover } from '../../lib/fitness';
+import { colorRecuperacion, recuperacion } from '../../lib/recuperacion';
 import { type SeccionPanel, useDatos } from '../../lib/store';
 import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
@@ -29,7 +32,8 @@ export default function Panel() {
     .map(t => t.kg);
   const diasConPesaje = semana.filter(f => datos.pesajes.some(p => p.fecha === f)).length;
   const diasConComida = semana.filter(f => datos.entradas.some(e => e.fecha === f)).length;
-  const { meta } = resumen;
+  const metaHoy = metaDelDia(datos, fecha);
+  const { meta } = metaHoy;
   const saludHoy = datos.salud[fecha];
   // iPad horizontal o Mac: secciones en dos columnas.
   const dosColumnas = useWindowDimensions().width >= 900;
@@ -40,11 +44,16 @@ export default function Panel() {
     .map(m => m.cintura as number);
   const ultimaMedida = datos.medidas[datos.medidas.length - 1];
   const semanaEj = semanaEjercicio(datos, fecha);
+  const fitHoy = datos.fitness[fecha];
+  const pasosHoy = pasosDe(datos, fecha);
+  const racha = rachaMover(datos, fecha);
+  const rec = recuperacion(datos, fecha);
 
   const secciones: Record<SeccionPanel, ReactNode> = {
     nutricion: (
       <>
         <Text style={s.tituloSeccion}>Nutrición diaria</Text>
+        {metaHoy.motivo ? <Text style={[s.suave, { color: colores.carbos }]}>{metaHoy.motivo}</Text> : null}
         <Tarjeta estilo={{ alignItems: 'center', gap: 16 }}>
           <View style={[s.fila, { justifyContent: 'space-between', alignSelf: 'stretch' }]}>
             <View style={{ alignItems: 'center', width: 80 }}>
@@ -180,6 +189,35 @@ export default function Panel() {
         </Pressable>
       </>
     ),
+    recuperacion: (
+      <>
+        <TituloSeccion texto="Recuperación" accion="Ver" alPresionar={() => router.push('/vitales')} />
+        <Pressable onPress={() => router.push('/vitales')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 5, borderColor: rec ? colorRecuperacion(rec.nivel) : colores.borde, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: colores.texto, fontSize: 18, fontWeight: '800' }}>{rec?.puntaje ?? '—'}</Text>
+            </View>
+            <Text style={[s.texto, { flex: 1 }]}>{rec ? rec.mensaje : 'Con el sueño, la variabilidad y el pulso en reposo del reloj te digo si hoy toca darle duro o suave.'}</Text>
+          </Tarjeta>
+        </Pressable>
+      </>
+    ),
+    anillos: (
+      <>
+        <TituloSeccion texto="Anillos de actividad" accion="Ver" alPresionar={() => router.push('/actividad')} />
+        <Pressable onPress={() => router.push('/actividad')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Anillos avances={avancesAnillos(fitHoy)} tam={96} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={{ color: colores.mover, fontWeight: '600' }}>Moverse {fitHoy?.mover ?? '—'}/{fitHoy?.moverMeta ?? '—'} kcal</Text>
+              <Text style={{ color: colores.ejercicioAnillo, fontWeight: '600' }}>Ejercicio {fitHoy?.ejercicio ?? '—'}/{fitHoy?.ejercicioMeta ?? '—'} min</Text>
+              <Text style={{ color: colores.dePie, fontWeight: '600' }}>De pie {fitHoy?.dePie ?? '—'}/{fitHoy?.dePieMeta ?? '—'} h</Text>
+              <Text style={s.suave}>{pasosHoy != null ? `${miles(pasosHoy)} pasos` : 'Pasos: activá Apple Salud'}{racha > 1 ? ` · racha ${racha} días` : ''}</Text>
+            </View>
+          </Tarjeta>
+        </Pressable>
+      </>
+    ),
     ejercicio: (
       <>
         <TituloSeccion texto="Ejercicio" accion="Ver" alPresionar={() => router.push('/ejercicio')} />
@@ -218,6 +256,15 @@ export default function Panel() {
           <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.calorias }}>
             <Text style={[s.texto, { flex: 1 }]}>Tu check-in semanal está listo</Text>
             <Text style={{ color: colores.calorias, fontWeight: '600' }}>Ver</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
+
+      {[0, 1].includes(desdeFecha(hoy()).getDay()) && datos.entradas.length > 0 ? (
+        <Pressable onPress={() => router.push('/resumen-semanal')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.carbos }}>
+            <Text style={[s.texto, { flex: 1 }]}>Tu resumen de la semana está listo</Text>
+            <Text style={{ color: colores.carbos, fontWeight: '600' }}>Ver</Text>
           </Tarjeta>
         </Pressable>
       ) : null}

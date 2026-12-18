@@ -44,7 +44,7 @@ export default function DetalleSesion() {
 
       <Tarjeta estilo={{ gap: 10 }}>
         <Text style={s.suave}>
-          {fechaLarga(ses.fecha)} · {horaCorta(ses.inicio)} a {ses.fin ? horaCorta(ses.fin) : '—'}
+          {fechaLarga(ses.fecha)} · {horaCorta(ses.inicio)} a {ses.fin ? horaCorta(ses.fin) : '—'}{ses.lugar ? ` · ${ses.lugar}` : ''}
         </Text>
         <View style={[s.fila, { justifyContent: 'space-between' }]}>
           {[

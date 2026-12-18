@@ -10,6 +10,7 @@ import { ALIMENTOS_BASE, macrosDe, normalizar } from '../lib/alimentos';
 import { sumar } from '../lib/calculos';
 import { hoy, horaTexto } from '../lib/fechas';
 import { estimarComida, iaDisponible, type Estimacion } from '../lib/ia';
+import { metaDelDia } from '../lib/metaEntreno';
 import { calcularResumen, totalDelDia } from '../lib/resumen';
 import { salud } from '../lib/salud';
 import { useDatos } from '../lib/store';
@@ -48,7 +49,7 @@ export default function Agregar() {
   // Nuevo alimento propio (valores por porción)
   const [nuevo, setNuevo] = useState({ nombre: '', porcion: '', gramos: '', kcal: '', proteina: '', grasa: '', carbos: '' });
 
-  const { meta } = calcularResumen(datos);
+  const { meta } = metaDelDia(datos, fecha);
   const consumido = totalDelDia(datos, fecha).kcal + sumar(plato.map(p => ({ ...p, id: '', fecha, hora }))).kcal;
 
   const todos = useMemo(() => [...datos.misAlimentos, ...ALIMENTOS_BASE], [datos.misAlimentos]);

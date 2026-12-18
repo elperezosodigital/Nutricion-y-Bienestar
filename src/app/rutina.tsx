@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Boton, s, Tarjeta } from '../components/ui';
-import { buscarEjercicio, ultimaVez } from '../lib/ejercicios';
+import { buscarEjercicio } from '../lib/ejercicios';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { EjercicioRutina, Rutina } from '../lib/types';
@@ -29,7 +29,7 @@ function Contador({ etiqueta, valor, alCambiar, min = 0, paso = 1, formato }: { 
 
 export default function EditarRutina() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { datos, guardarRutina, borrarRutina, empezarSesion } = useDatos();
+  const { datos, guardarRutina, borrarRutina } = useDatos();
   const r = datos.rutinas.find(x => x.id === id);
   if (!r) return <View style={s.pantalla} />;
 
@@ -100,10 +100,7 @@ export default function EditarRutina() {
       {r.ejercicios.length && !datos.sesionActiva ? (
         <Boton
           texto="Empezar esta rutina"
-          alPresionar={() => {
-            empezarSesion(r, e => ultimaVez(e, datos.sesiones));
-            router.replace('/entrenar');
-          }}
+          alPresionar={() => router.replace({ pathname: '/preparar', params: { id: r.id } })}
         />
       ) : null}
       <Pressable onPress={borrar} style={{ alignItems: 'center', padding: 12 }}>

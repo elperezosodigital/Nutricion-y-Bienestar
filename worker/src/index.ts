@@ -32,6 +32,27 @@ Usá nombres comunes en Costa Rica (gallo pinto, casado, tortilla, natilla, etc.
 Si algo no se ve claro, hacé tu mejor estimación y explicalo en una frase corta en "nota".
 Si no hay comida en la foto o el texto, devolvé la lista vacía y explicalo en "nota".`;
 
+const Consejos = z.object({
+  resumen: z.string(),
+  consejos: z.array(
+    z.object({
+      area: z.enum(['comida', 'entreno', 'descanso', 'cuerpo']),
+      titulo: z.string(),
+      detalle: z.string(),
+    }),
+  ),
+});
+
+const INSTRUCCIONES_ENTRENADOR = `Sos el entrenador y nutricionista de una app de nutrición y gym en español de Costa Rica (tuteo con "vos").
+Te dan en JSON los números de la última semana de una persona: comida contra su meta, peso de tendencia, sueño,
+pasos, anillos del Apple Watch, recuperación (0-100) y cada serie que levantó en el gym.
+Escribí "resumen": dos frases sobre cómo le fue en la semana, empezando por lo bueno.
+Escribí entre 3 y 5 "consejos" concretos y accionables para la semana que viene, cada uno con un número cuando se pueda
+(por ejemplo "subí 2,5 kg en press de banca", "sumá 25 g de proteína en el desayuno", "dormí 30 min más").
+Si la recuperación de hoy es baja, uno de los consejos es bajar la intensidad hoy.
+Basate solo en los datos; si faltan datos de algo, no inventes y sugerí registrarlo.
+No des consejos médicos ni hables de medicamentos o suplementos. Frases cortas y simples.`;
+
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type TipoImagen = (typeof TIPOS_IMAGEN)[number];
 
@@ -42,6 +63,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method !== 'POST') return json({ error: 'Usá POST' }, 405);
     if (!env.CLAVE_APP || req.headers.get('x-nutriduo-clave') !== env.CLAVE_APP) return json({ error: 'No autorizado' }, 401);
+
+    if (new URL(req.url).pathname === '/entrenador') return entrenador(req, env);
 
     let entrada: { texto?: string; imagen?: string; tipo?: string };
     try {
@@ -78,3 +101,31 @@ export default {
     }
   },
 };
+
+async function entrenador(req: Request, env: Env): Promise<Response> {
+  const cuerpo = await req.text();
+  if (cuerpo.length > 60_000) return json({ error: 'Demasiados datos' }, 413);
+  try {
+    JSON.parse(cuerpo);
+  } catch {
+    return json({ error: 'JSON inválido' }, 400);
+  }
+  const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  try {
+    const r = await cliente.beta.messages.parse({
+      model: 'claude-opus-5-5',
+      max_tokens: 6000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: INSTRUCCIONES_ENTRENADOR,
+      output_config: { effort: 'medium', format: betaZodOutputFormat(Consejos) },
+      messages: [{ role: 'user', content: `Datos de la semana:\n${cuerpo}` }],
+    });
+    if (r.stop_reason === 'refusal') return json({ error: 'No se pudieron generar consejos esta vez.' }, 422);
+    if (!r.parsed_output) return json({ error: 'La respuesta no vino completa. Probá de nuevo.' }, 502);
+    return json(r.parsed_output);
+  } catch (e) {
+    const mensaje = e instanceof Anthropic.APIError ? `Error ${e.status}` : 'Error inesperado';
+    return json({ error: mensaje }, 502);
+  }
+}

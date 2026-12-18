@@ -95,3 +95,34 @@ El reloj se genera con `npx expo prebuild` (plugin `@bacons/apple-targets`) y se
 - **Ejercicios y récords**: biblioteca de unos 80 ejercicios en español por grupo muscular, ejercicios propios, y por ejercicio su 1RM, peso máximo, volumen y gráficas.
 - **Apple Watch / Fitness**: con Apple Salud activo, la app copia los entrenamientos (tipo, minutos, calorías activas, distancia y pulso promedio y máximo) y los guarda en el teléfono: la primera vez los últimos 180 días y después los nuevos. Si un entreno del reloj coincide en horario con una sesión de gym, se muestran juntos.
 - Opcional (Más › Apple Salud): guardar cada sesión de gym en Salud como entrenamiento de pesas.
+
+## Actividad como en Fitness (y un poco más)
+
+- **Anillos** Moverse, Ejercicio y De pie con sus metas del Apple Watch, pasos, distancia y racha (Panel › Anillos de actividad, o Más › Actividad).
+- **Tendencias**: promedio de 90 días contra el año para 12 métricas (anillos, pasos, distancia, velocidad al caminar, VO₂ máx., pulso en reposo, variabilidad, oxígeno, respiración, temperatura de la muñeca).
+- **Corazón y recuperación**: puntaje diario 0-100 con el sueño de anoche y la variabilidad y el pulso en reposo comparados con tus últimos 60 días.
+- **Medallas** propias de actividad, gym, nutrición y cuerpo.
+- La primera vez se leen 370 días de Salud para las tendencias; después, los últimos 14.
+- **Pareja**: además de la tabla, los anillos de hoy de los dos, el reto semanal (cerrar Moverse juntos cada día), la racha en pareja y quién va ganando. Para la nube nueva hay que volver a ejecutar `supabase/esquema.sql` (agrega columnas sin borrar datos).
+
+## Entrenar desde el Apple Watch (pensado para el Ultra 2)
+
+- En el reloj, primera página **Entrenar**: pesas, funcional, HIIT, correr, caminar, montaña, bici, piscina, aguas abiertas, remo, elíptica, escaladora y yoga.
+- Usa los sensores en vivo con `HKWorkoutSession`: pulso, calorías activas, distancia, ritmo; GPS y altímetro afuera (altitud, desnivel y ruta); potencia, zancada, oscilación y contacto al correr; largos y brazadas al nadar (con bloqueo de agua).
+- **Zonas de pulso** según la edad y vibración si pasás la zona elegida.
+- **Pesas**: botón "Serie hecha" con descanso y vibración; en watchOS 11 se puede presionar con el **doble toque**.
+- **Botón de Acción** (Ultra): Ajustes del reloj › Botón de Acción › Entreno › NutriDúo, y elegir el tipo de entreno.
+- Al terminar se guarda en Apple Salud con su ruta y el iPhone lo copia a Ejercicio (con series, desnivel y potencia).
+
+## Mi gym y modo viaje
+
+Al empezar una rutina, NutriDúo pregunta dónde entrenás (Mi gym, Viajando u otro lugar) y qué equipo y máquinas hay.
+Lo que falte se cambia por el ejercicio más parecido del mismo músculo con el equipo disponible. La rutina guardada no cambia.
+Cada lugar recuerda sus máquinas para la próxima vez.
+
+## Entrenador con IA y resumen del domingo
+
+- **Resumen de la semana** (Más › Resumen de la semana; aparece en el Panel domingo y lunes): lo que mejoró, lo que falta y la comparación con la semana anterior.
+- **Entrenador** (Más › Entrenador con IA): recuperación de hoy, la rutina que toca con los pesos sugeridos y consejos de la IA.
+  La app manda al Worker (`/entrenador`) solo los números de la semana, sin nombre ni fotos.
+  Después de actualizar `worker/src/index.ts` hay que volver a publicar el Worker: `cd worker && npx wrangler deploy`.

@@ -162,6 +162,8 @@ export interface EjercicioSesion {
   ejercicioId: string;
   descansoSeg: number;
   series: SerieHecha[];
+  /** Por qué se sugirió ese peso y esas repeticiones. */
+  sugerencia?: string;
 }
 
 /** Un entrenamiento de gym anotado en la app. */
@@ -174,6 +176,8 @@ export interface Sesion {
   rutinaId: string | null;
   ejercicios: EjercicioSesion[];
   nota?: string;
+  /** Dónde se entrenó (nombre del perfil de gym), si se eligió. */
+  lugar?: string;
   /** Hora (ms) en que termina el descanso en curso. */
   finDescanso?: number | null;
 }
@@ -194,4 +198,51 @@ export interface EntrenoReloj {
   fuente: string;
   /** true cuando lo guardó esta misma app al terminar una sesión de gym. */
   deNutriDuo?: boolean;
+  /** Series marcadas en el reloj (entreno empezado desde NutriDúo en el Apple Watch). */
+  series?: number | null;
+  /** Desnivel positivo en metros. */
+  desnivelM?: number | null;
+  /** Potencia promedio al correr, W. */
+  potencia?: number | null;
+  /** true si se empezó desde NutriDúo en el reloj. */
+  desdeReloj?: boolean;
+}
+
+/** Anillos y métricas diarias de la app Fitness (vía Apple Salud). */
+export interface DiaFitness {
+  /** Anillo Moverse: calorías activas del día y su meta. */
+  mover: number | null;
+  moverMeta: number | null;
+  /** Anillo Ejercicio: minutos y meta. */
+  ejercicio: number | null;
+  ejercicioMeta: number | null;
+  /** Anillo De pie: horas con al menos un minuto de pie, y meta. */
+  dePie: number | null;
+  dePieMeta: number | null;
+  pasos: number | null;
+  /** Distancia caminando y corriendo, en km. */
+  distanciaKm: number | null;
+  /** Velocidad al caminar, km/h. */
+  velocidadKmh: number | null;
+  vo2max: number | null;
+  fcReposo: number | null;
+  /** Variabilidad del pulso (SDNN), ms. */
+  hrv: number | null;
+  /** Oxígeno en sangre promedio, %. */
+  spo2: number | null;
+  /** Respiraciones por minuto (mientras dormís). */
+  respiracion: number | null;
+  /** Temperatura de la muñeca al dormir, °C. */
+  tempMuneca: number | null;
+}
+
+/** Un lugar donde se entrena y el equipo que tiene (mi gym, hotel, casa). */
+export interface PerfilGym {
+  id: string;
+  nombre: string;
+  /** Tipos de equipo que hay. */
+  equipos: Equipo[];
+  /** Ids de ejercicios de máquina o polea que NO están en este lugar. */
+  sinMaquinas: string[];
+  viaje?: boolean;
 }

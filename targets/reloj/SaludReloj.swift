@@ -30,10 +30,12 @@ final class SaludReloj: ObservableObject {
   func iniciar() async {
     guard HKHealthStore.isHealthDataAvailable() else { sinPermiso = true; return }
     do {
-      try await store.requestAuthorization(
-        toShare: [energia, prot, gras, carb],
-        read: [energia, prot, gras, carb, activas, pasosTipo]
-      )
+      // Una sola hoja de permisos: comidas y anillos más todo lo de los entrenos.
+      var leer: Set<HKObjectType> = [energia, prot, gras, carb, activas, pasosTipo]
+      leer.formUnion(EntrenoEnVivo.tiposLeer)
+      var escribir: Set<HKSampleType> = [energia, prot, gras, carb]
+      escribir.formUnion(EntrenoEnVivo.tiposEscribir)
+      try await store.requestAuthorization(toShare: escribir, read: leer)
       await actualizar()
     } catch {
       sinPermiso = true

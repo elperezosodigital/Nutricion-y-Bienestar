@@ -5,10 +5,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Barras } from '../components/graficas';
 import { Boton, Pastilla, s, Tarjeta, TituloSeccion } from '../components/ui';
-import { buscarEjercicio, ultimaVez, volumenSesion } from '../lib/ejercicios';
+import { buscarEjercicio, volumenSesion } from '../lib/ejercicios';
 import { desdeFecha, fechaLarga, hoy, nuevoId } from '../lib/fechas';
 import { miles } from '../lib/formato';
 import { historialCompleto, kcalItem, minutosItem, semanaEjercicio, type ItemHistorial } from '../lib/resumenEjercicio';
+import { planificador } from '../lib/planificar';
 import { useDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 import type { Rutina } from '../lib/types';
@@ -16,7 +17,7 @@ import type { Rutina } from '../lib/types';
 const INICIAL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 type Vista = 'rutinas' | 'historial';
 
-export function FilaHistorial({ item }: { item: ItemHistorial }) {
+function FilaHistorial({ item }: { item: ItemHistorial }) {
   const { datos } = useDatos();
   const abrir = () =>
     item.clase === 'gym' ? router.push({ pathname: '/sesion', params: { id: item.sesion.id } }) : router.push({ pathname: '/entreno-reloj', params: { id: item.reloj.id } });
@@ -54,7 +55,9 @@ export default function EjercicioInicio() {
   const historial = useMemo(() => historialCompleto(datos), [datos]);
 
   const empezar = (r: Rutina | null) => {
-    if (!datos.sesionActiva) empezarSesion(r, id => ultimaVez(id, datos.sesiones));
+    if (datos.sesionActiva) return router.push('/entrenar');
+    if (r && r.ejercicios.length) return router.push({ pathname: '/preparar', params: { id: r.id } });
+    empezarSesion(r, planificador(datos));
     router.push('/entrenar');
   };
 

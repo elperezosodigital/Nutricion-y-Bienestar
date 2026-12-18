@@ -105,7 +105,7 @@ export default function Ejercicios() {
                   <Text style={[s.texto, { fontWeight: '600' }]}>{item.nombre}</Text>
                   <Text style={s.suave}>
                     {GRUPOS[item.grupo]} · {EQUIPOS[item.equipo]}
-                    {hist.length ? ` · ${hist.length} sesiones` : ''}
+                    {hist.length ? ` · ${hist.length} ${hist.length === 1 ? 'sesión' : 'sesiones'}` : ''}
                     {mejor ? ` · 1RM est. ${Math.round(mejor)} kg` : ''}
                   </Text>
                 </View>

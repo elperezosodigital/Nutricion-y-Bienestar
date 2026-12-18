@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Encabezado, s } from '../../components/ui';
 import { sumar } from '../../lib/calculos';
 import { desdeFecha, fechaLarga, hoy, horaTexto, sumarDias } from '../../lib/fechas';
+import { metaDelDia } from '../../lib/metaEntreno';
 import { calcularResumen } from '../../lib/resumen';
 import { useDatos } from '../../lib/store';
 import { colores } from '../../lib/theme';
@@ -20,7 +21,7 @@ export default function Registro() {
   const [fecha, setFecha] = useState(hoy());
   const [nota, setNota] = useState('');
   useEffect(() => setNota(datos.notas[fecha] ?? ''), [fecha, listo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { meta } = calcularResumen(datos);
+  const { meta } = metaDelDia(datos, fecha);
   const delDia = datos.entradas.filter(e => e.fecha === fecha);
   const total = sumar(delDia);
   // Siempre de 7 a. m. a 11 p. m., más cualquier hora fuera de ese rango que tenga comidas.

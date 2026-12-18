@@ -44,7 +44,7 @@
         "@kingstinct/react-native-healthkit",
         {
           "NSHealthShareUsageDescription": "NutriDúo lee tus pasos, calorías activas, entrenamientos, sueño y pesajes (por ejemplo de la báscula Wyze) para ajustar tu plan.",
-          "NSHealthUpdateUsageDescription": "NutriDúo guarda en Salud las calorías y macros de las comidas que registrás.",
+          "NSHealthUpdateUsageDescription": "NutriDúo guarda en Salud las calorías y macros de las comidas que registrás y, si lo activás, tus sesiones de gym como entrenamientos.",
           "background": false
         }
       ],

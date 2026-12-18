@@ -3,8 +3,10 @@
 import {
   CategoryValueSleepAnalysis,
   isHealthDataAvailable,
+  queryActivitySummary,
   queryCategorySamples,
   queryQuantitySamples,
+  queryStatisticsCollectionForQuantity,
   queryStatisticsForQuantity,
   queryWorkoutSamples,
   requestAuthorization,
@@ -14,8 +16,9 @@ import {
 } from '@kingstinct/react-native-healthkit';
 
 import { aFecha, desdeFecha, sumarDias } from './fechas';
+import { nombreActividad } from './actividades';
 import type { ApiSalud } from './salud.tipos';
-import type { Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
+import type { DiaFitness, Entrada, Entrenamiento, EntrenoReloj, Pesaje, Sueno } from './types';
 
 const LECTURA = [
   'HKQuantityTypeIdentifierStepCount',
@@ -26,6 +29,18 @@ const LECTURA = [
   'HKCategoryTypeIdentifierSleepAnalysis',
   'HKWorkoutTypeIdentifier',
   'HKQuantityTypeIdentifierHeartRate',
+  'HKActivitySummaryTypeIdentifier',
+  'HKQuantityTypeIdentifierAppleExerciseTime',
+  'HKQuantityTypeIdentifierAppleStandTime',
+  'HKQuantityTypeIdentifierDistanceWalkingRunning',
+  'HKQuantityTypeIdentifierWalkingSpeed',
+  'HKQuantityTypeIdentifierVO2Max',
+  'HKQuantityTypeIdentifierRestingHeartRate',
+  'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
+  'HKQuantityTypeIdentifierOxygenSaturation',
+  'HKQuantityTypeIdentifierRespiratoryRate',
+  'HKQuantityTypeIdentifierAppleSleepingWristTemperature',
+  'HKQuantityTypeIdentifierRunningPower',
 ] as const;
 
 const ESCRITURA = [
@@ -38,33 +53,6 @@ const ESCRITURA = [
 /** Escritura aparte: los entrenamientos de gym que se anotan en la app. */
 const ESCRITURA_ENTRENOS = ['HKWorkoutTypeIdentifier'] as const;
 
-const NOMBRE_ENTRENAMIENTO: Partial<Record<WorkoutActivityType, string>> = {
-  [WorkoutActivityType.walking]: 'Caminata',
-  [WorkoutActivityType.running]: 'Correr',
-  [WorkoutActivityType.cycling]: 'Bicicleta',
-  [WorkoutActivityType.swimming]: 'Natación',
-  [WorkoutActivityType.traditionalStrengthTraining]: 'Pesas',
-  [WorkoutActivityType.functionalStrengthTraining]: 'Fuerza funcional',
-  [WorkoutActivityType.highIntensityIntervalTraining]: 'HIIT',
-  [WorkoutActivityType.yoga]: 'Yoga',
-  [WorkoutActivityType.elliptical]: 'Elíptica',
-  [WorkoutActivityType.hiking]: 'Caminata de montaña',
-  [WorkoutActivityType.dance]: 'Baile',
-  [WorkoutActivityType.coreTraining]: 'Abdomen',
-  [WorkoutActivityType.pilates]: 'Pilates',
-  [WorkoutActivityType.crossTraining]: 'Entrenamiento cruzado',
-  [WorkoutActivityType.mixedCardio]: 'Cardio mixto',
-  [WorkoutActivityType.stairClimbing]: 'Escaladora',
-  [WorkoutActivityType.rowing]: 'Remo',
-  [WorkoutActivityType.cooldown]: 'Enfriamiento',
-  [WorkoutActivityType.flexibility]: 'Flexibilidad',
-  [WorkoutActivityType.kickboxing]: 'Kickboxing',
-  [WorkoutActivityType.boxing]: 'Boxeo',
-  [WorkoutActivityType.soccer]: 'Fútbol',
-  [WorkoutActivityType.tennis]: 'Tenis',
-  [WorkoutActivityType.paddleSports]: 'Remo / pádel',
-  [WorkoutActivityType.jumpRope]: 'Saltar la cuerda',
-};
 
 const rangoDia = (fecha: string) => ({ startDate: desdeFecha(fecha), endDate: desdeFecha(sumarDias(fecha, 1)) });
 
@@ -106,8 +94,8 @@ async function sueno(fecha: string): Promise<Sueno | null> {
 async function entrenamientos(fecha: string): Promise<Entrenamiento[]> {
   const lista = await queryWorkoutSamples({ limit: 0, filter: { date: rangoDia(fecha) } });
   return lista.map(w => ({
-    tipo: NOMBRE_ENTRENAMIENTO[w.workoutActivityType] ?? 'Entrenamiento',
-    minutos: Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1)),
+    tipo: nombreActividad(w.workoutActivityType),
+    minutos: Math.max(1, Math.round(w.duration.quantity / (w.duration.unit === 's' ? 60 : 1))),
     kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
     inicio: w.startDate.toISOString(),
   }));
@@ -118,24 +106,113 @@ async function entrenosReloj(desde: string): Promise<EntrenoReloj[]> {
   return Promise.all(
     lista.map(async w => {
       const fc = await w.getStatistic('HKQuantityTypeIdentifierHeartRate', 'count/min').catch(() => undefined);
+      const pot = w.workoutActivityType === WorkoutActivityType.running ? await w.getStatistic('HKQuantityTypeIdentifierRunningPower', 'W').catch(() => undefined) : undefined;
+      const sube = w.metadata?.HKElevationAscended as { quantity?: number; unit?: string } | undefined;
+      const series = w.metadata?.NutriDuoSeries;
       const segundos = w.duration.unit === 's' ? w.duration.quantity : w.duration.quantity * 60;
       const dist = w.totalDistance ? (w.totalDistance.unit === 'km' ? w.totalDistance.quantity : w.totalDistance.quantity / 1000) : null;
       return {
         id: w.uuid,
         fecha: aFecha(w.startDate),
-        tipo: NOMBRE_ENTRENAMIENTO[w.workoutActivityType] ?? 'Entrenamiento',
+        tipo: nombreActividad(w.workoutActivityType),
         inicio: w.startDate.toISOString(),
         fin: w.endDate.toISOString(),
-        minutos: Math.round(segundos / 60),
+        minutos: Math.max(1, Math.round(segundos / 60)),
         kcal: w.totalEnergyBurned ? Math.round(w.totalEnergyBurned.quantity) : null,
         distanciaKm: dist && dist > 0 ? Math.round(dist * 100) / 100 : null,
         fcPromedio: fc?.averageQuantity ? Math.round(fc.averageQuantity.quantity) : null,
         fcMaxima: fc?.maximumQuantity ? Math.round(fc.maximumQuantity.quantity) : null,
         fuente: w.sourceRevision?.source?.name ?? 'Apple Salud',
         deNutriDuo: typeof w.metadata?.NutriDuoSesion === 'string',
+        desdeReloj: typeof w.metadata?.NutriDuoReloj === 'string',
+        series: typeof series === 'number' ? series : null,
+        desnivelM: sube?.quantity ? Math.round(sube.unit === 'cm' ? sube.quantity / 100 : sube.quantity) : null,
+        potencia: pot?.averageQuantity ? Math.round(pot.averageQuantity.quantity) : null,
       };
     }),
   );
+}
+
+const VACIO_FITNESS: DiaFitness = {
+  mover: null, moverMeta: null, ejercicio: null, ejercicioMeta: null, dePie: null, dePieMeta: null,
+  pasos: null, distanciaKm: null, velocidadKmh: null, vo2max: null, fcReposo: null,
+  hrv: null, spo2: null, respiracion: null, tempMuneca: null,
+};
+
+/** Una serie diaria de una cantidad de Salud: fecha → valor. */
+async function serieDiaria(
+  id:
+    | 'HKQuantityTypeIdentifierStepCount'
+    | 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+    | 'HKQuantityTypeIdentifierWalkingSpeed'
+    | 'HKQuantityTypeIdentifierVO2Max'
+    | 'HKQuantityTypeIdentifierRestingHeartRate'
+    | 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
+    | 'HKQuantityTypeIdentifierOxygenSaturation'
+    | 'HKQuantityTypeIdentifierRespiratoryRate'
+    | 'HKQuantityTypeIdentifierAppleSleepingWristTemperature',
+  estadistica: 'cumulativeSum' | 'discreteAverage',
+  unidad: string,
+  desde: string,
+): Promise<Map<string, number>> {
+  const mapa = new Map<string, number>();
+  try {
+    const inicio = desdeFecha(desde);
+    const r = await queryStatisticsCollectionForQuantity(id, [estadistica], inicio, { day: 1 }, {
+      filter: { date: { startDate: inicio, endDate: new Date() } },
+      unit: unidad as never,
+    });
+    for (const x of r) {
+      const q = estadistica === 'cumulativeSum' ? x.sumQuantity : x.averageQuantity;
+      if (x.startDate && q && q.quantity > 0) mapa.set(aFecha(x.startDate), q.quantity);
+    }
+  } catch {
+    // Sin permiso o sin datos para esta métrica.
+  }
+  return mapa;
+}
+
+async function diasFitness(desde: string): Promise<Record<string, DiaFitness>> {
+  const out: Record<string, DiaFitness> = {};
+  const dia = (f: string) => (out[f] ??= { ...VACIO_FITNESS });
+  try {
+    const resumenes = await queryActivitySummary({ date: { startDate: desdeFecha(desde), endDate: new Date() } });
+    for (const r of resumenes) {
+      const { year, month, day } = r.dateComponents;
+      if (!year || !month || !day) continue;
+      const d = dia(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+      d.mover = Math.round(r.activeEnergyBurned.quantity);
+      d.moverMeta = Math.round(r.activeEnergyBurnedGoal.quantity) || null;
+      d.ejercicio = Math.round(r.appleExerciseTime.quantity);
+      d.ejercicioMeta = Math.round(r.appleExerciseTimeGoal.quantity) || null;
+      d.dePie = Math.round(r.appleStandHours.quantity);
+      d.dePieMeta = Math.round(r.appleStandHoursGoal.quantity) || null;
+    }
+  } catch {
+    // Sin Apple Watch no hay anillos; se siguen leyendo pasos y demás.
+  }
+  const [pasos, dist, vel, vo2, fcr, hrv, spo2, resp, temp] = await Promise.all([
+    serieDiaria('HKQuantityTypeIdentifierStepCount', 'cumulativeSum', 'count', desde),
+    serieDiaria('HKQuantityTypeIdentifierDistanceWalkingRunning', 'cumulativeSum', 'km', desde),
+    serieDiaria('HKQuantityTypeIdentifierWalkingSpeed', 'discreteAverage', 'km/hr', desde),
+    serieDiaria('HKQuantityTypeIdentifierVO2Max', 'discreteAverage', 'ml/(kg*min)', desde),
+    serieDiaria('HKQuantityTypeIdentifierRestingHeartRate', 'discreteAverage', 'count/min', desde),
+    serieDiaria('HKQuantityTypeIdentifierHeartRateVariabilitySDNN', 'discreteAverage', 'ms', desde),
+    serieDiaria('HKQuantityTypeIdentifierOxygenSaturation', 'discreteAverage', '%', desde),
+    serieDiaria('HKQuantityTypeIdentifierRespiratoryRate', 'discreteAverage', 'count/min', desde),
+    serieDiaria('HKQuantityTypeIdentifierAppleSleepingWristTemperature', 'discreteAverage', 'degC', desde),
+  ]);
+  pasos.forEach((v, f) => (dia(f).pasos = Math.round(v)));
+  dist.forEach((v, f) => (dia(f).distanciaKm = Math.round(v * 100) / 100));
+  vel.forEach((v, f) => (dia(f).velocidadKmh = Math.round(v * 10) / 10));
+  vo2.forEach((v, f) => (dia(f).vo2max = Math.round(v * 10) / 10));
+  fcr.forEach((v, f) => (dia(f).fcReposo = Math.round(v)));
+  hrv.forEach((v, f) => (dia(f).hrv = Math.round(v)));
+  // Salud devuelve el oxígeno como fracción (0,97) o como % según la versión.
+  spo2.forEach((v, f) => (dia(f).spo2 = Math.round((v <= 1 ? v * 100 : v) * 10) / 10));
+  resp.forEach((v, f) => (dia(f).respiracion = Math.round(v * 10) / 10));
+  temp.forEach((v, f) => (dia(f).tempMuneca = Math.round(v * 100) / 100));
+  return out;
 }
 
 export const salud: ApiSalud = {
@@ -213,6 +290,8 @@ export const salud: ApiSalud = {
   },
 
   leerEntrenosReloj: desde => entrenosReloj(desde),
+
+  leerFitness: desde => diasFitness(desde),
 
   guardarEntrenoGym: async (inicio, fin, sesionId) => {
     await saveWorkoutSample(WorkoutActivityType.traditionalStrengthTraining, [], inicio, fin, undefined, { NutriDuoSesion: sesionId });

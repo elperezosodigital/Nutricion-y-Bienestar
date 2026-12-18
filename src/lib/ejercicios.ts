@@ -114,6 +114,46 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   e('remo-ergometro', 'Remo (ergómetro)', 'cardio', 'cardio'),
   e('escaladora', 'Escaladora', 'cardio', 'cardio'),
   e('cuerda', 'Saltar la cuerda', 'cardio', 'pesoCorporal'),
+  // Para viajar: bandas, kettlebell y peso corporal
+  e('lagartijas-inclinadas', 'Lagartijas inclinadas', 'pecho', 'pesoCorporal'),
+  e('lagartijas-declinadas', 'Lagartijas declinadas', 'pecho', 'pesoCorporal'),
+  e('press-pecho-banda', 'Press de pecho con banda', 'pecho', 'banda'),
+  e('aperturas-banda', 'Aperturas con banda', 'pecho', 'banda'),
+  e('remo-banda', 'Remo con banda', 'espalda', 'banda'),
+  e('jalon-banda', 'Jalón con banda', 'espalda', 'banda'),
+  e('remo-invertido', 'Remo invertido (en mesa o barra)', 'espalda', 'pesoCorporal'),
+  e('superman', 'Superman', 'espalda', 'pesoCorporal'),
+  e('remo-kettlebell', 'Remo con kettlebell', 'espalda', 'kettlebell'),
+  e('press-hombro-banda', 'Press de hombro con banda', 'hombros', 'banda'),
+  e('elevaciones-laterales-banda', 'Elevaciones laterales con banda', 'hombros', 'banda'),
+  e('face-pull-banda', 'Face pull con banda', 'hombros', 'banda'),
+  e('pike-push-up', 'Lagartijas en pica', 'hombros', 'pesoCorporal'),
+  e('press-kettlebell', 'Press de hombro con kettlebell', 'hombros', 'kettlebell'),
+  e('curl-banda', 'Curl con banda', 'biceps', 'banda'),
+  e('curl-kettlebell', 'Curl con kettlebell', 'biceps', 'kettlebell'),
+  e('extension-triceps-banda', 'Extensión de tríceps con banda', 'triceps', 'banda'),
+  e('lagartijas-diamante', 'Lagartijas diamante', 'triceps', 'pesoCorporal'),
+  e('sentadilla-libre', 'Sentadilla sin peso', 'piernas', 'pesoCorporal'),
+  e('zancadas-libres', 'Zancadas sin peso', 'piernas', 'pesoCorporal'),
+  e('sentadilla-bulgara-libre', 'Sentadilla búlgara sin peso', 'piernas', 'pesoCorporal'),
+  e('sentadilla-banda', 'Sentadilla con banda', 'piernas', 'banda'),
+  e('peso-muerto-rumano-mancuernas', 'Peso muerto rumano con mancuernas', 'piernas', 'mancuernas'),
+  e('pantorrillas-libres', 'Elevación de pantorrillas de pie', 'piernas', 'pesoCorporal'),
+  e('sentadilla-goblet-kettlebell', 'Sentadilla goblet con kettlebell', 'piernas', 'kettlebell'),
+  e('subidas-banco', 'Subidas al banco o silla', 'piernas', 'pesoCorporal'),
+  e('femoral-deslizante', 'Curl femoral deslizante (toalla)', 'piernas', 'pesoCorporal'),
+  e('puente-una-pierna', 'Puente de glúteo a una pierna', 'gluteos', 'pesoCorporal'),
+  e('hip-thrust-mancuerna', 'Hip thrust con mancuerna', 'gluteos', 'mancuernas'),
+  e('patada-gluteo-banda', 'Patada de glúteo con banda', 'gluteos', 'banda'),
+  e('abduccion-banda', 'Abducción con banda (caminata lateral)', 'gluteos', 'banda'),
+  e('escaladores', 'Escaladores', 'abdomen', 'pesoCorporal'),
+  e('bicho-muerto', 'Bicho muerto', 'abdomen', 'pesoCorporal'),
+  e('plancha-lateral', 'Plancha lateral', 'abdomen', 'pesoCorporal'),
+  e('jumping-jacks', 'Saltos de tijera', 'cardio', 'pesoCorporal'),
+  e('rodillas-altas', 'Rodillas arriba (trote en el lugar)', 'cardio', 'pesoCorporal'),
+  e('caminata-escaleras', 'Subir escaleras', 'cardio', 'pesoCorporal'),
+  e('clean-press-kettlebell', 'Cargada y press con kettlebell', 'cuerpo', 'kettlebell'),
+  e('thrusters-mancuernas', 'Thrusters con mancuernas', 'cuerpo', 'mancuernas'),
 ];
 
 export function buscarEjercicio(id: string, propios: Ejercicio[]): Ejercicio {
@@ -217,4 +257,46 @@ export const fmtKg = (kg: number) => (Math.round(kg * 10) / 10).toString().repla
 export function cerrarSesion(ses: Sesion): Sesion {
   const ejercicios = ses.ejercicios.map(ej => ({ ...ej, series: ej.series.filter(x => x.hecha) })).filter(ej => ej.series.length);
   return { ...ses, ejercicios, fin: new Date().toISOString(), finDescanso: null };
+}
+
+/** Cuánto subir el peso según el equipo. */
+function incremento(e: Ejercicio): number {
+  switch (e.equipo) {
+    case 'barra': return 2.5;
+    case 'mancuernas': return 2;
+    case 'maquina': case 'polea': return 2.5;
+    case 'kettlebell': return 4;
+    default: return 0;
+  }
+}
+
+/**
+ * Doble progresión: si la vez anterior todas las series llegaron al máximo de
+ * repeticiones, sube el peso y vuelve al mínimo; si no, mismo peso y una repetición
+ * más. Con recuperación baja se repite lo anterior sin subir.
+ */
+export function planSeries(
+  er: { ejercicioId: string; series: number; repsMin: number; repsMax: number },
+  anterior: EjercicioSesion | null,
+  info: Ejercicio,
+  recuperacionBaja: boolean,
+): { series: { kg: number; reps: number; hecha: boolean }[]; sugerencia?: string } {
+  const previas = anterior ? seriesHechas(anterior) : [];
+  if (!previas.length) {
+    return { series: Array.from({ length: er.series }, () => ({ kg: 0, reps: er.repsMax, hecha: false })), sugerencia: 'Primera vez: elegí un peso con el que llegues a ' + `${er.repsMin}-${er.repsMax} repeticiones.` };
+  }
+  const kg = Math.max(...previas.map(x => x.kg));
+  const conEsePeso = previas.filter(x => x.kg === kg);
+  const todasAlMax = previas.length >= er.series && conEsePeso.every(x => x.reps >= er.repsMax);
+  const paso = incremento(info);
+  if (recuperacionBaja) {
+    return { series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: previas[i]?.reps ?? er.repsMin, hecha: false })), sugerencia: 'Recuperación baja: repetí lo de la vez pasada, sin subir.' };
+  }
+  if (todasAlMax && paso > 0) {
+    return { series: Array.from({ length: er.series }, () => ({ kg: kg + paso, reps: er.repsMin, hecha: false })), sugerencia: `Llegaste a ${er.repsMax} en todas: subí ${fmtKg(paso)} kg.` };
+  }
+  return {
+    series: Array.from({ length: er.series }, (_, i) => ({ kg, reps: Math.min(er.repsMax, (previas[i]?.reps ?? er.repsMin) + 1), hecha: false })),
+    sugerencia: `Mismo peso, una repetición más que la vez pasada (meta ${er.repsMax}).`,
+  };
 }

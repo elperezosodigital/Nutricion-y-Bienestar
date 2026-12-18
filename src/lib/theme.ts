@@ -21,6 +21,10 @@ export const colores = {
   ligero: '#5C7CFA',
   despierto: '#F08C6E',
   activas: '#F2545B',
+  // Anillos de actividad
+  mover: '#F2545B',
+  ejercicioAnillo: '#A6E34B',
+  dePie: '#3FD0E0',
 };
 
 export const espacio = { xs: 4, s: 8, m: 12, l: 16, xl: 24 };

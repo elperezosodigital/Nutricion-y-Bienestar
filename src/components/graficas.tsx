@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 
@@ -109,5 +110,34 @@ export function BarrasApiladas({ partes, etiquetas, colores: tonos, alto = 160, 
         ))}
       </View>
     </View>
+  );
+}
+
+/**
+ * Tres anillos concéntricos (moverse, ejercicio, de pie). Si pasás la meta,
+ * la segunda vuelta se dibuja encima con un tono más claro.
+ */
+export function Anillos({ avances, tam = 120, grosor }: { avances: [number, number, number]; tam?: number; grosor?: number }) {
+  const g = grosor ?? Math.max(6, Math.round(tam / 9));
+  const c = tam / 2;
+  const tonos = [colores.mover, colores.ejercicioAnillo, colores.dePie];
+  return (
+    <Svg width={tam} height={tam} style={{ transform: [{ rotate: '-90deg' }] }}>
+      {avances.map((a, i) => {
+        const r = c - g / 2 - i * (g + 2);
+        if (r <= 0) return null;
+        const vuelta = 2 * Math.PI * r;
+        const v = Number.isFinite(a) ? Math.max(0, a) : 0;
+        const primera = Math.min(v, 1);
+        const extra = Math.min(Math.max(v - 1, 0), 1);
+        return (
+          <Fragment key={i}>
+            <Circle cx={c} cy={c} r={r} stroke={tonos[i]} strokeOpacity={0.22} strokeWidth={g} fill="none" />
+            {primera > 0 ? <Circle cx={c} cy={c} r={r} stroke={tonos[i]} strokeWidth={g} fill="none" strokeLinecap="round" strokeDasharray={`${vuelta * primera} ${vuelta}`} /> : null}
+            {extra > 0 ? <Circle cx={c} cy={c} r={r} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={g} fill="none" strokeLinecap="round" strokeDasharray={`${vuelta * extra} ${vuelta}`} /> : null}
+          </Fragment>
+        );
+      })}
+    </Svg>
   );
 }

@@ -110,6 +110,14 @@ export async function subirResumenes(usuarioId: string, dias: ResumenDia[]) {
     pasos: d.pasos,
     sueno_min: d.suenoMin,
     kcal_activas: d.kcalActivas,
+    mover: d.mover,
+    mover_meta: d.moverMeta,
+    ejercicio_min: d.ejercicioMin,
+    ejercicio_meta: d.ejercicioMeta,
+    de_pie: d.dePie,
+    de_pie_meta: d.dePieMeta,
+    entrenos: d.entrenos,
+    recuperacion: d.recuperacion,
   }));
   const { error: e } = await cliente().from('resumen_diario').upsert(filas, { onConflict: 'usuario_id,fecha' });
   error(e);
@@ -134,5 +142,13 @@ export async function resumenesDe(usuarioId: string, desde: string, hasta: strin
     pasos: r.pasos,
     suenoMin: r.sueno_min,
     kcalActivas: r.kcal_activas,
+    mover: r.mover ?? null,
+    moverMeta: r.mover_meta ?? null,
+    ejercicioMin: r.ejercicio_min ?? null,
+    ejercicioMeta: r.ejercicio_meta ?? null,
+    dePie: r.de_pie ?? null,
+    dePieMeta: r.de_pie_meta ?? null,
+    entrenos: r.entrenos ?? null,
+    recuperacion: r.recuperacion ?? null,
   }));
 }
