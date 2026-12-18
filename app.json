@@ -93,6 +93,12 @@
           "microphonePermission": "NutriDúo usa el micrófono para que digas lo que comiste en vez de escribirlo.",
           "speechRecognitionPermission": "NutriDúo convierte tu voz en texto para registrar comidas."
         }
+      ],
+      [
+        "react-native-cloud-storage",
+        {
+          "iCloudContainerEnvironment": "Production"
+        }
       ]
     ]
   }

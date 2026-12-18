@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSincronizarNube } from '../lib/sincronizarNube';
 import { useSincronizarSalud } from '../lib/sincronizarSalud';
 import { useAvisos } from '../lib/usarAvisos';
+import { useRespaldo } from '../lib/usarRespaldo';
 import { ProveedorDatos } from '../lib/store';
 import { colores } from '../lib/theme';
 
@@ -11,6 +12,7 @@ function SincronizarSalud() {
   useSincronizarSalud();
   useSincronizarNube();
   useAvisos();
+  useRespaldo();
   return null;
 }
 
@@ -40,6 +42,7 @@ export default function Raiz() {
         <Stack.Screen name="discos" options={{ title: 'Calculadora de discos' }} />
         <Stack.Screen name="habitos-sueno" options={{ title: 'Diario de hábitos' }} />
         <Stack.Screen name="pausa" options={{ title: 'Modo pausa' }} />
+        <Stack.Screen name="respaldo" options={{ title: 'Copia de seguridad' }} />
         <Stack.Screen name="plan-semanal" options={{ title: 'Plan de la semana' }} />
         <Stack.Screen name="salud" options={{ title: 'Apple Salud' }} />
         <Stack.Screen name="sueno" options={{ title: 'Sueño' }} />
