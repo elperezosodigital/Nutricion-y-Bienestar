@@ -28,22 +28,39 @@ export function useSincronizarSalud() {
 
   const sincronizar = useCallback(async () => {
     if (!activa) return;
-    try {
-      if ((datos.ajustes.permisosSalud ?? 1) < PERMISOS_SALUD) {
-        await salud.pedirPermisos();
-        guardarAjustes({ permisosSalud: PERMISOS_SALUD });
+    const fallas: string[] = [];
+    // Cada parte por su lado: si una falla, las demás igual se guardan.
+    const parte = async <T,>(nombre: string, leer: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await leer();
+      } catch {
+        fallas.push(nombre);
+        return null;
       }
-      const fechas = Array.from({ length: DIAS_RECIENTES }, (_, i) => sumarDias(hoy(), -i));
-      const dias = await Promise.all(fechas.map(f => salud.leerDia(f)));
-      const mapa: Record<string, DiaSalud> = {};
-      fechas.forEach((f, i) => (mapa[f] = dias[i]));
-      guardarDiasSalud(mapa);
-      importarPesajes(await salud.leerPesajes(sumarDias(hoy(), -90)));
-      importarComidasReloj(await salud.leerComidasReloj(sumarDias(hoy(), -7)));
-      importarEntrenosReloj(await salud.leerEntrenosReloj(sumarDias(hoy(), -diasEntrenos)));
-      guardarFitness(await salud.leerFitness(sumarDias(hoy(), -diasFitness)));
-      if (cicloActivo) {
-        const deSalud = await salud.leerRegla(sumarDias(hoy(), -400));
+    };
+    if ((datos.ajustes.permisosSalud ?? 1) < PERMISOS_SALUD) {
+      await parte('permisos', () => salud.pedirPermisos());
+      guardarAjustes({ permisosSalud: PERMISOS_SALUD });
+    }
+    const fechas = Array.from({ length: DIAS_RECIENTES }, (_, i) => sumarDias(hoy(), -i));
+    const dias = await Promise.all(fechas.map(f => parte('actividad y sueño', () => salud.leerDia(f))));
+    const mapa: Record<string, DiaSalud> = {};
+    fechas.forEach((f, i) => {
+      const d = dias[i];
+      if (d) mapa[f] = d;
+    });
+    guardarDiasSalud(mapa);
+    const pesajes = await parte('peso', () => salud.leerPesajes(sumarDias(hoy(), -90)));
+    if (pesajes) importarPesajes(pesajes);
+    const comidas = await parte('comidas del reloj', () => salud.leerComidasReloj(sumarDias(hoy(), -7)));
+    if (comidas) importarComidasReloj(comidas);
+    const entrenos = await parte('entrenamientos', () => salud.leerEntrenosReloj(sumarDias(hoy(), -diasEntrenos)));
+    if (entrenos) importarEntrenosReloj(entrenos);
+    const fitness = await parte('anillos y pasos', () => salud.leerFitness(sumarDias(hoy(), -diasFitness)));
+    if (fitness) guardarFitness(fitness);
+    if (cicloActivo) {
+      const deSalud = await parte('ciclo', () => salud.leerRegla(sumarDias(hoy(), -400)));
+      if (deSalud)
         actualizar(d => {
           const ciclo = { ...d.ciclo };
           let cambio = false;
@@ -56,10 +73,22 @@ export function useSincronizarSalud() {
           }
           return cambio ? { ...d, ciclo } : d;
         });
-      }
-    } catch {
-      // Sin permisos o sin datos: la app sigue con lo anotado a mano.
     }
+    const hoyF = hoy();
+    const pasosHoy = fitness?.[hoyF]?.pasos ?? mapa[hoyF]?.pasos ?? null;
+    guardarAjustes({
+      lecturaSalud: {
+        cuando: new Date().toISOString(),
+        pasosHoy,
+        suenoAnocheMin: mapa[hoyF]?.sueno?.total ?? null,
+        diasConPasos: Object.values(mapa).filter(d => (d.pasos ?? 0) > 0).length,
+        nochesConSueno: Object.values(mapa).filter(d => (d.sueno?.total ?? 0) > 0).length,
+        entrenos: Object.values(mapa).reduce((n, d) => n + d.entrenamientos.length, 0),
+        anillosDias: fitness ? Object.values(fitness).filter(f => f.mover !== null).length : 0,
+        pesajes: pesajes?.length ?? 0,
+        fallas: [...new Set(fallas)],
+      },
+    });
   }, [activa, datos.ajustes.permisosSalud, guardarAjustes, guardarDiasSalud, importarPesajes, importarComidasReloj, importarEntrenosReloj, diasEntrenos, guardarFitness, diasFitness, cicloActivo, actualizar]);
 
   useEffect(() => {
