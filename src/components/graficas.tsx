@@ -64,7 +64,7 @@ export function MiniLinea({ valores, color, alto = 40, ancho = 140, puntos }: { 
 }
 
 /** Barras verticales (pasos, calorías por día). */
-export function Barras({ valores, etiquetas, color, alto = 160, ancho = 320 }: { valores: number[]; etiquetas: string[]; color: string; alto?: number; ancho?: number }) {
+export function Barras({ valores, etiquetas, color, alto = 160, ancho = 320, resaltar }: { valores: number[]; etiquetas: string[]; color: string; alto?: number; ancho?: number; resaltar?: number }) {
   const max = Math.max(...valores, 1);
   const paso = ancho / Math.max(valores.length, 1);
   return (
@@ -74,12 +74,12 @@ export function Barras({ valores, etiquetas, color, alto = 160, ancho = 320 }: {
           const h = (v / max) * (alto - 8);
           const x = i * paso + paso * 0.15;
           const w = paso * 0.7;
-          return <Path key={i} d={`M${x} ${alto}V${alto - h}H${x + w}V${alto}Z`} fill={color} />;
+          return <Path key={i} d={`M${x} ${alto}V${alto - h}H${x + w}V${alto}Z`} fill={color} opacity={resaltar === undefined || resaltar === i ? 1 : 0.35} />;
         })}
       </Svg>
       <View style={{ flexDirection: 'row', width: ancho }}>
         {etiquetas.map((e, i) => (
-          <Text key={i} style={{ width: paso, textAlign: 'center', color: colores.textoSuave, fontSize: 11 }}>{e}</Text>
+          <Text key={i} style={{ width: paso, textAlign: 'center', color: resaltar === i ? colores.texto : colores.textoSuave, fontWeight: resaltar === i ? '700' : '400', fontSize: 11 }}>{e}</Text>
         ))}
       </View>
     </View>

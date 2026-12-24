@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 
 import { Anillos, Barras } from '../components/graficas';
 import { s, Tarjeta } from '../components/ui';
-import { desdeFecha, fechaLarga, hoy, sumarDias } from '../lib/fechas';
+import { desdeFecha, fechaCorta, fechaLarga, hoy, sumarDias } from '../lib/fechas';
 import { avancesAnillos, pasosDe, rachaMover } from '../lib/fitness';
 import { miles } from '../lib/formato';
 import { useDatos } from '../lib/store';
@@ -32,7 +32,21 @@ export default function Actividad() {
   const { datos } = useDatos();
   const ancho = Math.min(useWindowDimensions().width, 760) - 64;
   const [fecha, setFecha] = useState(hoy());
-  const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(fecha, i - 6));
+  // La semana que se ve no se mueve al tocar un día: solo cuando el día elegido queda fuera de ella.
+  const [finSemana, setFinSemana] = useState(hoy());
+  const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(finSemana, i - 6));
+  const irA = (f: string) => {
+    if (f > hoy()) return;
+    setFecha(f);
+    if (f > finSemana) setFinSemana(f);
+    else if (f < sumarDias(finSemana, -6)) setFinSemana(sumarDias(f, 6) > hoy() ? hoy() : sumarDias(f, 6));
+  };
+  const moverSemana = (n: number) => {
+    const fin = sumarDias(finSemana, 7 * n);
+    const nuevoFin = fin > hoy() ? hoy() : fin;
+    setFinSemana(nuevoFin);
+    setFecha(nuevoFin);
+  };
   const dia = datos.fitness[fecha];
   const pasos = fechas.map(f => pasosDe(datos, f) ?? 0);
   const racha = rachaMover(datos, hoy());
@@ -49,11 +63,11 @@ export default function Actividad() {
   return (
     <ScrollView style={s.pantalla} contentContainerStyle={s.contenido}>
       <View style={[s.fila, { justifyContent: 'space-between' }]}>
-        <Pressable onPress={() => setFecha(sumarDias(fecha, -1))} hitSlop={10}>
+        <Pressable onPress={() => irA(sumarDias(fecha, -1))} hitSlop={10}>
           <Ionicons name="chevron-back" size={22} color={colores.texto} />
         </Pressable>
         <Text style={[s.texto, { fontWeight: '700', fontSize: 17 }]}>{fechaLarga(fecha)}</Text>
-        <Pressable onPress={() => fecha < hoy() && setFecha(sumarDias(fecha, 1))} hitSlop={10}>
+        <Pressable onPress={() => irA(sumarDias(fecha, 1))} hitSlop={10}>
           <Ionicons name="chevron-forward" size={22} color={fecha < hoy() ? colores.texto : colores.borde} />
         </Pressable>
       </View>
@@ -69,14 +83,32 @@ export default function Actividad() {
       {!dia ? <Text style={s.suave}>Sin datos de Fitness para este día. Los anillos llegan del Apple Watch a través de Apple Salud (Más › Apple Salud).</Text> : null}
 
       <Tarjeta estilo={{ gap: 8 }}>
-        <Text style={s.suave}>Semana</Text>
         <View style={[s.fila, { justifyContent: 'space-between' }]}>
-          {fechas.map(f => (
-            <Pressable key={f} onPress={() => setFecha(f)} style={{ alignItems: 'center', gap: 4 }}>
-              <Anillos avances={avancesAnillos(datos.fitness[f])} tam={36} grosor={4} />
-              <Text style={[s.suave, f === fecha && { color: colores.texto, fontWeight: '700' }]}>{INICIAL[desdeFecha(f).getDay()]}</Text>
-            </Pressable>
-          ))}
+          <Pressable onPress={() => moverSemana(-1)} hitSlop={10}>
+            <Ionicons name="chevron-back" size={18} color={colores.textoSuave} />
+          </Pressable>
+          <Text style={s.suave}>
+            {fechaCorta(fechas[0])} – {fechaCorta(fechas[6])}
+          </Text>
+          <Pressable onPress={() => finSemana < hoy() && moverSemana(1)} hitSlop={10}>
+            <Ionicons name="chevron-forward" size={18} color={finSemana < hoy() ? colores.textoSuave : colores.borde} />
+          </Pressable>
+        </View>
+        <View style={[s.fila, { justifyContent: 'space-between' }]}>
+          {fechas.map(f => {
+            const elegido = f === fecha;
+            return (
+              <Pressable
+                key={f}
+                onPress={() => irA(f)}
+                style={{ alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 12, backgroundColor: elegido ? colores.tarjetaAlta : 'transparent', borderWidth: elegido ? 1 : 0, borderColor: colores.texto }}
+              >
+                <Anillos avances={avancesAnillos(datos.fitness[f])} tam={36} grosor={4} />
+                <Text style={[s.suave, elegido && { color: colores.texto, fontWeight: '700' }]}>{INICIAL[desdeFecha(f).getDay()]}</Text>
+                <Text style={[s.suave, { fontSize: 11 }, elegido && { color: colores.texto, fontWeight: '700' }]}>{Number(f.slice(8))}</Text>
+              </Pressable>
+            );
+          })}
         </View>
         {racha > 0 ? <Text style={s.texto}>Racha de Moverse: {racha} {racha === 1 ? 'día' : 'días'} seguidos</Text> : null}
       </Tarjeta>
@@ -96,7 +128,7 @@ export default function Actividad() {
 
       <Tarjeta estilo={{ gap: 6 }}>
         <Text style={s.suave}>Pasos · 7 días</Text>
-        <Barras valores={pasos} etiquetas={fechas.map(f => INICIAL[desdeFecha(f).getDay()])} color={colores.proteina} alto={110} ancho={ancho} />
+        <Barras valores={pasos} etiquetas={fechas.map(f => INICIAL[desdeFecha(f).getDay()])} color={colores.proteina} alto={110} ancho={ancho} resaltar={fechas.indexOf(fecha)} />
       </Tarjeta>
 
       <Enlace icono="trending-up-outline" texto="Tendencias" detalle="Últimos 90 días contra el año" ruta="/tendencias" />
