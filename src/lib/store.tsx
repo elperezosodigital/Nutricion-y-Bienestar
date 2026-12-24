@@ -95,6 +95,8 @@ export interface Ajustes {
   gymActual: string;
   /** Versión de la lista de permisos de Salud que ya se pidió. */
   permisosSalud?: number;
+  /** Qué trajo la última lectura de Apple Salud, para mostrar si algo no llega. */
+  lecturaSalud?: LecturaSalud;
   /** Notificaciones: cuáles y a qué hora. */
   avisos: AjustesAvisos;
   /** Ya se pidió el permiso de notificaciones una vez. */
@@ -238,6 +240,19 @@ interface Acciones {
 const Contexto = createContext<Acciones | null>(null);
 
 /** Completa datos guardados (o de una copia de seguridad) con lo que agregaron versiones nuevas. */
+export interface LecturaSalud {
+  cuando: string;
+  pasosHoy: number | null;
+  suenoAnocheMin: number | null;
+  diasConPasos: number;
+  nochesConSueno: number;
+  entrenos: number;
+  anillosDias: number;
+  pesajes: number;
+  /** Partes que fallaron al leer (por ejemplo "sueño"). */
+  fallas: string[];
+}
+
 export function normalizarDatos(guardado: Partial<Datos>): Datos {
   const ajustes = { ...VACIO.ajustes, ...guardado.ajustes };
   // Secciones nuevas del Panel que no estaban guardadas, al final.

@@ -71,10 +71,53 @@ export default function Salud() {
         </Text>
       </Tarjeta>
 
-      <Boton texto="Sincronizar ahora" secundario deshabilitado={!saludActiva} alPresionar={sincronizar} />
+      {saludActiva ? <Lectura /> : null}
+
+      <Boton
+        texto="Sincronizar ahora"
+        secundario
+        deshabilitado={!saludActiva}
+        alPresionar={async () => {
+          // Vuelve a mostrar el pedido de permisos si falta alguno nuevo.
+          await salud.pedirPermisos().catch(() => false);
+          await sincronizar();
+        }}
+      />
       <Text style={[s.suave, { color: colores.textoSuave }]}>
         Se sincroniza solo cada vez que abrís la app: los últimos 14 días de actividad y sueño, y 90 días de pesajes.
       </Text>
     </ScrollView>
+  );
+}
+
+/** Lo que trajo la última lectura: sirve para ver si Salud no está mandando datos. */
+function Lectura() {
+  const { datos } = useDatos();
+  const l = datos.ajustes.lecturaSalud;
+  if (!l) return <Text style={s.suave}>Todavía no se leyó nada de Salud. Tocá "Sincronizar ahora".</Text>;
+  const hora = new Date(l.cuando).toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
+  const nada = l.diasConPasos === 0 && l.nochesConSueno === 0 && l.entrenos === 0 && l.anillosDias === 0;
+  const fila = (texto: string, valor: string) => (
+    <View style={[s.fila, { justifyContent: 'space-between' }]} key={texto}>
+      <Text style={s.suave}>{texto}</Text>
+      <Text style={s.texto}>{valor}</Text>
+    </View>
+  );
+  return (
+    <Tarjeta estilo={{ gap: 6 }}>
+      <Text style={[s.texto, { fontWeight: '600' }]}>Última lectura: {new Date(l.cuando).toDateString() === new Date().toDateString() ? 'hoy' : new Date(l.cuando).toLocaleDateString('es-CR')} a las {hora}</Text>
+      {fila('Pasos de hoy', l.pasosHoy === null ? 'sin datos' : l.pasosHoy.toLocaleString('es-CR'))}
+      {fila('Días con pasos (últimos 14)', String(l.diasConPasos))}
+      {fila('Noches con sueño (últimas 14)', String(l.nochesConSueno))}
+      {fila('Entrenamientos (14 días)', String(l.entrenos))}
+      {fila('Días con anillos', String(l.anillosDias))}
+      {fila('Pesajes (90 días)', String(l.pesajes))}
+      {l.fallas.length ? <Text style={[s.suave, { color: colores.peligro }]}>No se pudo leer: {l.fallas.join(', ')}.</Text> : null}
+      {nada ? (
+        <Text style={[s.suave, { color: colores.peligro }]}>
+          Salud no está mandando datos. En el iPhone abrí Ajustes › Salud › Acceso a datos y dispositivos › NutriDúo, tocá "Activar todo" y volvé acá a "Sincronizar ahora".
+        </Text>
+      ) : null}
+    </Tarjeta>
   );
 }

@@ -17,6 +17,7 @@ import { horasMin, miles } from '../../lib/formato';
 import { colores } from '../../lib/theme';
 import { peso1, unidadSecundaria } from '../../lib/unidades';
 import { PreguntaCompartir } from '../../components/preguntaCompartir';
+import { salud } from '../../lib/salud';
 import { estadoCiclo, NOMBRE_FASE } from '../../lib/ciclo';
 import { duracionAyuno } from '../../lib/ayuno';
 import { NOMBRE_PAUSA, vitalesRaros } from '../../lib/bienestar';
@@ -305,6 +306,15 @@ export default function Panel() {
           <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.carbos }}>
             <Text style={[s.texto, { flex: 1 }]}>Tu resumen de la semana está listo</Text>
             <Text style={{ color: colores.carbos, fontWeight: '600' }}>Ver</Text>
+          </Tarjeta>
+        </Pressable>
+      ) : null}
+
+      {!datos.ajustes.saludActiva && salud.disponible() ? (
+        <Pressable onPress={() => router.push('/salud')}>
+          <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.acento }}>
+            <Text style={[s.texto, { flex: 1 }]}>Conectá Apple Salud para ver tus pasos, sueño, anillos y entrenos del reloj.</Text>
+            <Text style={{ color: colores.acento, fontWeight: '600' }}>Conectar</Text>
           </Tarjeta>
         </Pressable>
       ) : null}
